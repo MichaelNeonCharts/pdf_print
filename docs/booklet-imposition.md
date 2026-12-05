@@ -32,7 +32,7 @@ Let `n` = source page count (after any page range is applied).
 
 Any page number > `n` is a blank.
 
-The output PDF has `2S` pages in the order: sheet 0 front, sheet 0 back, sheet 1 front, …
+The print job has `2S` printed sides in the order: sheet 0 front, sheet 0 back, sheet 1 front, …
 
 ### Worked examples
 
@@ -54,16 +54,17 @@ The output PDF has `2S` pages in the order: sheet 0 front, sheet 0 back, sheet 1
 
 ## Placement within a slot
 
-- Fit the source page into 210 × 297 mm preserving aspect ratio, then centre it.
-- Landscape source page (width > height after applying `/Rotate`): rotate 90° clockwise before fitting.
-- Optional inner margin (gutter) setting, default 0 mm. Content is never cropped.
-- Use the page's **CropBox** as the visible area (what viewers show), not the MediaBox.
+- Each half of the A3 sheet is a slot, inset on every side by the printer's largest hard margin, so nothing is clipped. That leaves a small gap either side of the fold.
+- Fit the source page into the slot preserving aspect ratio, then centre it.
+- Landscape source page (width > height after applying `/Rotate`): turn 90° anticlockwise (top to the left) before fitting.
+- PDFium supplies the page's **CropBox** size after `/Rotate`, i.e. what viewers show.
+- Implemented in `PageLayout` (geometry) and `SheetPrintDocument` (rendering); there's no intermediate PDF.
 
-## Unit tests that must exist
+## Tests (in `PdfPrint.Core.Tests`)
 
 - Ordering for n = 1, 2, 3, 4, 5, 8, 9, 16, 17, 100: every source page appears exactly once, and blanks = N − n.
 - For every sheet, front-left + front-right = N + 1 and back-left + back-right = N + 1 (counting blanks by their padded number).
-- Output PDF has `N / 2` pages, all 420 × 297 pt-equivalent (1190.55 × 841.89 pt).
+- Integration: printing a 5-page booklet to Microsoft Print to PDF gives `N / 2` = 4 pages of 1190.55 × 841.89 pt with the expected page or blank in each half.
 
 ## Future (not in scope yet)
 

@@ -17,7 +17,40 @@ A small Windows desktop application for printing PDFs in one of three fixed layo
 
 ## Status
 
-Planning: documentation only, no code yet. See [docs/roadmap.md](docs/roadmap.md).
+**v0.1**: all three modes, right-click menu, window with browse and drag and drop, command line. Still waiting on the first real test prints on the OKI (see [docs/roadmap.md](docs/roadmap.md)).
+
+## Install (current user, no admin)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1     # build, install, register right-click menu
+powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1   # remove everything
+```
+
+This installs to `%LOCALAPPDATA%\Programs\PdfPrint` and adds a Start menu shortcut. On Windows 11 the right-click entry is under **Show more options** (or Shift+F10).
+
+## First test prints
+
+Use the numbered PDFs in [samples/](samples/). Each page shows its number, a "TOP" arrow and its orientation, so mistakes are obvious:
+
+1. `booklet-test-8-pages.pdf` → **Booklet (A3)**. Fold the 2 sheets; pages should read 1–8 in order, all upright.
+2. `booklet-test-5-pages.pdf` → **Booklet (A3)**. Pages 6–8 should be blank at the back.
+3. `mixed-orientation-4-pages.pdf` → **Double-sided A4**. Backs upright; landscape pages turned to fit.
+
+If booklet backs come out upside down, set `"BookletFlipBackSides": true` in `%APPDATA%\PdfPrint\settings.json` (see [docs/printer-oki-c811.md](docs/printer-oki-c811.md)).
+
+## Settings
+
+`%APPDATA%\PdfPrint\settings.json` (created on first print from the window):
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `LastPrinter` | first OKI C811, else Windows default | Printer used by right-click printing |
+| `RenderMethod` | `Vector` | `Bitmap` renders pages to images first (fallback for awkward drivers) |
+| `BitmapDpi` | `600` | Resolution for `Bitmap` |
+| `BookletFlipBackSides` | `false` | Turn booklet backs 180° |
+| `PaperSource` | `{}` | Tray per mode, e.g. `{ "BookletA3": "Tray 2" }` |
+
+Logs: `%LOCALAPPDATA%\PdfPrint\logs`.
 
 ## Documentation
 
@@ -35,10 +68,10 @@ Planning: documentation only, no code yet. See [docs/roadmap.md](docs/roadmap.md
 - .NET 10 SDK: `winget install Microsoft.DotNet.SDK.10`
 - Visual Studio 2022+ / VS Code with C# Dev Kit (optional)
 
-## Build (once code exists)
+## Build
 
 ```powershell
 dotnet build
-dotnet test
+dotnet test        # includes end-to-end tests via "Microsoft Print to PDF"; never touches a real printer
 dotnet run --project src/PdfPrint.App -- "C:\path\to\file.pdf"
 ```

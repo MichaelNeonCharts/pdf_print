@@ -4,82 +4,99 @@
 
 | Concern | Choice | Why |
 |---------|--------|-----|
-| Language / runtime | C# 13, **.NET 10** (LTS) | Native Windows printing APIs, easy single-file publish |
-| UI | **WPF** | Mature drag-and-drop, good DPI handling, no extra runtime |
-| PDF rendering | **PDFium** via `PDFtoImage` / `bblanchon.PDFium.Win32` (BSD/Apache, MIT wrapper) | Same engine as Chrome/Edge, so output matches what the user sees |
-| PDF imposition (booklet) | **PDFsharp 6** (MIT) | Places source pages as vector XObjects (`XPdfForm`) on new A3 pages, so quality is unchanged |
+| Language / runtime | C#, **.NET 10** (LTS), `net10.0-windows` | Native Windows printing APIs, self-contained publish |
+| UI | **WPF** | Mature drag and drop, good DPI handling, no extra runtime |
+| PDF rendering | **PDFium** (`bblanchon.PDFium.Win32`, BSD/Apache) via our own small P/Invoke layer | Same engine as Chrome/Edge, so output matches what the user sees. Can draw **directly onto the printer's device context** (vector output). |
 | Printing | `System.Drawing.Printing.PrintDocument` (GDI) | Direct control of `PaperSize`, `Landscape`, `Duplex`, `PaperSource` per job |
-| Tests | xUnit + FluentAssertions | |
+| Tests | xUnit | Includes end-to-end tests through *Microsoft Print to PDF* |
 
-Rejected: iText / MuPDF / Ghostscript (AGPL/GPL); `Windows.Data.Pdf` (bitmap only, weaker API); shelling out to Acrobat/SumatraPDF (no reliable duplex/tray control, external dependency).
+Rejected: iText / MuPDF / Ghostscript (AGPL/GPL); `Windows.Data.Pdf` (bitmap only); shelling out to Acrobat/SumatraPDF (no reliable duplex/tray control); PDFsharp for imposition (not needed, see D4).
 
 ## Solution layout
 
 ```
 pdf_print/
 ├─ PdfPrint.slnx
+├─ Directory.Build.props        # net10.0-windows, nullable, version
+├─ nuget.config                 # nuget.org only (repo-local)
 ├─ src/
-│  ├─ PdfPrint.Core/          # no UI dependencies
-│  │  ├─ Imposition/          # BookletImposer (page order), ImposedDocumentBuilder (PDFsharp)
-│  │  ├─ Printing/            # PrintJob, PrintMode, PrintSettingsFactory, PdfiumPrintDocument
-│  │  ├─ Printers/            # PrinterCapabilities (A3? duplex? trays), printer discovery
-│  │  ├─ PageRanges/          # "1-4,7" parser
-│  │  └─ Settings/            # AppSettings (JSON)
-│  ├─ PdfPrint.App/           # WPF exe: window, CLI parsing, single-instance, shell registration
-│  └─ PdfPrint.Shell/         # (phase 2) IExplorerCommand for the Windows 11 top-level menu
-└─ tests/
-   └─ PdfPrint.Core.Tests/
+│  ├─ PdfPrint.Core/            # no UI dependencies
+│  │  ├─ PrintMode.cs
+│  │  ├─ Cli/                   # CommandLineOptions (parse args)
+│  │  ├─ Imposition/            # BookletImposer (pure ordering), PrintPlanner (→ SheetSides)
+│  │  ├─ Layout/                # PageLayout: slots, fit/rotate/centre, hard-margin handling
+│  │  ├─ PageRanges/            # "1-4,7" parser
+│  │  ├─ Pdf/                   # PdfiumNative (P/Invoke), PdfDocument
+│  │  ├─ Printers/              # PrinterCapabilities, PrinterDiscovery
+│  │  ├─ Printing/              # PdfPrinter (entry point), SheetPrintDocument, PrintSettingsFactory
+│  │  ├─ Settings/              # AppSettings (JSON)
+│  │  └─ Logging/               # Log (file)
+│  └─ PdfPrint.App/             # WPF exe "PdfPrint.exe"
+│     ├─ App.xaml(.cs)          # startup: parse CLI → register / forward / window / direct print
+│     ├─ MainWindow             # file list, drag and drop, mode buttons, options, job list
+│     ├─ ProgressWindow         # small pop-up for right-click printing
+│     └─ Services/              # SingleInstance (mutex + pipe), JobQueue (STA worker), ShellRegistration
+├─ tests/PdfPrint.Core.Tests/
+├─ samples/                     # numbered test PDFs for real-printer checks
+└─ scripts/                     # install.ps1 / uninstall.ps1
 ```
 
 ## Print pipeline
 
 ```
 input.pdf
-  │  apply page range (R5)
+  │  PdfDocument.Open (PDFium, from memory)        → page sizes, print permission
+  │  PageRange.Parse                               → zero-based page list
+  │  PrintPlanner.Plan(mode, pages)                → SheetSide[] (1 slot, or 2 for booklet; null = blank)
   ▼
-[mode = booklet?] ──yes──► ImposedDocumentBuilder → temp A3 PDF (2-up, padded, ordered)
-  │ no                                              │
-  ▼                                                 ▼
-PdfiumPrintDocument (PrintDocument subclass)
-  • PrinterSettings: printer, copies, collate, Duplex
-  • PageSettings:    PaperSize A4|A3, Landscape, colour
-  • PrintPage:       render page N via PDFium into e.Graphics (fit/rotate/centre)
+SheetPrintDocument : PrintDocument
+  • PrinterSettings / PageSettings from PrintSettingsFactory (set once per job)
+  • OnPrintPage: GetHdc → GetDeviceCaps (dpi, physical size, hard margins)
+                 PageLayout.Slots + Fit → placement (device px, rotation) per slot
+                 Vector:  FPDF_RenderPage(hdc, …)          (default)
+                 Bitmap:  FPDF_RenderPageBitmap → DrawImage (fallback, settings.json)
   ▼
-Windows spooler → OKI C811
+Windows spooler → printer
 ```
 
-Booklet mode builds a real intermediate PDF instead of placing pages in the `PrintPage` handler. That intermediate file can be:
-- previewed in the UI,
-- saved (*Save booklet PDF…*) for printing elsewhere,
-- tested by checking its page geometry without a printer.
+Booklet imposition happens at render time: each booklet side is one A3-landscape printed page with two source pages drawn into the left and right halves. There's no intermediate PDF.
 
-### Rendering to the printer: open spike
+### Measured (spike S1, Microsoft Print to PDF, 8-page booklet)
 
-Two options, to be decided in phase 1 (spike S1):
+| Method | Time | Spool output |
+|--------|------|--------------|
+| Vector (`FPDF_RenderPage` to HDC) | ~2.9 s | 44 KB |
+| Bitmap 600 dpi | ~7.9 s | 2.1 MB |
 
-1. **PDFium → printer HDC** (`FPDF_RenderPage` with the `Graphics.GetHdc()` handle). Vector-quality output and small spool files. Needs direct P/Invoke to PDFium.
-2. **PDFium → bitmap at 600 dpi → `Graphics.DrawImage`**. Simple and robust, but large spool files (an A3 page at 600 dpi is about 140 MB uncompressed). Render one page at a time and dispose promptly.
+Vector is the default. Bitmap stays available (`"RenderMethod": "Bitmap"` in settings.json) in case a driver mis-renders something.
 
-Start with (2) for correctness, measure, then try (1).
+### Margins and scaling
+
+- Each slot is inset by the printer's largest hard margin on every side (from `PHYSICALOFFSETX/Y`, `HORZRES/VERTRES`). Content is never clipped, and fronts and backs line up.
+- Pages are scaled to fit and centred, keeping their aspect ratio. *Actual size* prints at 100%.
+- Landscape pages in a portrait slot are turned 90° anticlockwise (top of the page to the left), as Windows and Acrobat do.
 
 ## Key components
 
-- **`PrintMode`**: `SingleA4 | DuplexA4 | BookletA3`.
-- **`PrintSettingsFactory`**: maps `PrintMode` plus `PrinterCapabilities` to `PrinterSettings`/`PageSettings`. Picks the A3/A4 `PaperSize` by `Kind`, not by name. Contains the duplex mapping, so this is the single place the long/short-edge rule lives.
-- **`BookletImposer`**: pure function `int pageCount → IReadOnlyList<SheetSide>`; each side has `LeftPage`/`RightPage` (1-based, or `null` for a blank).
-- **`SingleInstanceHost`** (App): named mutex plus a named pipe `PdfPrint-{user SID}`. A second process sends its args to the first and exits, so a multi-select in Explorer becomes one queue.
-- **`ShellRegistration`** (App): writes and removes HKCU keys. See [shell-integration.md](shell-integration.md).
-- **`IPrintSink`**: abstraction over "send `PrintDocument` to spooler" so tests can capture output.
+- **`PrintSettingsFactory`**: the only place that maps mode to paper, orientation and duplex. Duplex: `Vertical` = long edge (A4 duplex), `Horizontal` = short edge (A3 booklet).
+- **`PrinterCapabilities.CheckFor(mode)`**: blocking issues (no A3/A4, printer missing) versus warnings (no duplex). The window asks *Print anyway?*. Right-click printing refuses and says nothing was printed.
+- **`SingleInstance`**: a named mutex plus a named pipe `PdfPrint-{user SID}` (current-user only). Later processes forward their parsed `CommandLineOptions` as JSON and exit, so selecting several files in Explorer gives one queue.
+- **`JobQueue`**: prints jobs one at a time on a dedicated STA thread and updates the UI through the dispatcher. The app exits when no window is open and the queue is idle.
+- **`ShellRegistration`**: HKCU only. See [shell-integration.md](shell-integration.md).
 
-## Error handling
+## Testing
 
-- All failures surface as a plain-English message in the window (or a toast in `--mode` direct-print), plus full details in the log.
-- Temp files go in `%TEMP%\PdfPrint\` and are deleted after spooling; stale ones (more than a day old) are purged on start-up.
+- Unit tests: booklet ordering invariants, layout geometry, page ranges, CLI parsing.
+- Integration tests (`Category=Integration`) print generated grey-level PDFs through **Microsoft Print to PDF** to a file. They then render the result with PDFium and identify each page by its grey value, which checks page order, blanks, A3/A4 size and rotation. They are skipped silently if that driver is missing.
+- Real-printer checks are manual: see the test plan in [requirements.md](requirements.md) and the PDFs in `samples/`.
 
 ## Decisions log
 
 | # | Date | Decision |
 |---|------|----------|
 | D1 | 2026-12-05 | C#/.NET 10/WPF; permissive-licence libraries only |
-| D2 | 2026-12-05 | Booklet via intermediate imposed PDF (PDFsharp), not driver booklet features, so it works on any A3 duplex printer |
+| D2 | 2026-12-05 | Booklet imposition done by us, not by driver booklet features, so it works on any A3 duplex printer |
 | D3 | 2026-12-05 | Classic HKCU context-menu verbs first; Windows 11 top-level menu (sparse package) deferred |
+| D4 | 2026-12-05 | Impose at render time with PDFium straight to the printer HDC (vector). Dropped PDFsharp and the intermediate PDF: fewer dependencies, PDFium handles CropBox and /Rotate correctly. "Save booklet PDF" can be done by printing to Microsoft Print to PDF. |
+| D5 | 2026-12-05 | Landscape pages rotate anticlockwise into portrait slots |
+| D6 | 2026-12-05 | Right-click printing never silently downgrades (e.g. no duplex): it fails with a message instead |

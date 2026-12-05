@@ -28,7 +28,7 @@
 | `Vertical` | `DMDUP_VERTICAL` | flip on **long edge** | M2 A4 portrait duplex |
 | `Horizontal` | `DMDUP_HORIZONTAL` | flip on **short edge** | M3 A3 landscape booklet |
 
-Some drivers interpret these relative to the **portrait** orientation even when `Landscape = true`. If the back of a booklet sheet comes out upside down on the OKI, the fix lives in **one place** (`PrintSettingsFactory`): swap to `Vertical` for landscape, or rotate back sides 180° in the imposed PDF. A per-printer override setting (`"booklet.flipBackSides": true`) is the escape hatch for other printers. **Verify with test 3 in the requirements manual test plan before release.**
+Some drivers interpret these relative to the **portrait** orientation even when `Landscape = true`. If the back of a booklet sheet comes out upside down on the OKI, the fix lives in **one place** (`PrintSettingsFactory`): swap to `Vertical` for landscape, or rotate back sides 180° in the imposed PDF. The setting `"BookletFlipBackSides": true` in `%APPDATA%\PdfPrint\settings.json` is the escape hatch: it turns booklet back sides 180°. **Verify with test 3 in the requirements manual test plan before release.**
 
 ## Paper selection
 

@@ -28,7 +28,7 @@ Common to all modes:
 - **R4** Copies (default 1). For duplex and booklet, copies are collated.
 - **R5** Optional page range (e.g. `1-4, 7`). In booklet mode the range is applied *before* imposition.
 - **R6** Printer selection defaults to the first installed printer whose name contains `OKI C811`, otherwise the Windows default. The last-used printer is remembered.
-- **R7** Before printing, warn if the selected printer reports no duplex (M2, M3) or no A3 (M3).
+- **R7** Before printing, warn if the selected printer reports no duplex (M2, M3) or no A3 (M3). In the window the user can choose to print anyway; right-click printing refuses and explains why.
 
 ### Launch methods
 
@@ -74,6 +74,8 @@ PdfPrint.exe --register | --unregister           add/remove Explorer integration
 - macOS/Linux.
 
 ## Manual test plan (real printer)
+
+Use the PDFs in `samples/` (each page shows its number, a TOP arrow and its orientation).
 
 1. M1 with a 3-page PDF: 3 sheets, correct order.
 2. M2 with a 5-page PDF: 3 sheets, page 2 backs page 1 the right way up.

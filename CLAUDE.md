@@ -16,9 +16,13 @@ PDF Print is a Windows desktop app (C# / .NET 10 / WPF) that prints a PDF in one
 
 ```powershell
 dotnet build                                   # build solution
-dotnet test                                    # run all tests
+dotnet test                                    # run all tests (incl. Microsoft Print to PDF integration)
+dotnet test --filter "Category!=Integration"   # unit tests only
 dotnet run --project src/PdfPrint.App -- <args>
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # publish + install + register (HKCU)
 ```
+
+The installed copy in `%LOCALAPPDATA%\Programs\PdfPrint` must be closed before reinstalling. The repo has its own `nuget.config` because the machine's global NuGet config has no sources.
 
 ## Conventions
 
@@ -26,7 +30,9 @@ dotnet run --project src/PdfPrint.App -- <args>
 - **Pure functions for imposition**: page-order calculation takes a page count and returns sheet/side/slot assignments. No I/O, so it's easy to test.
 - **Licensing**: only permissive dependencies (MIT, BSD, Apache-2.0). Do **not** add AGPL/GPL libraries (e.g. iText, MuPDF, Ghostscript) or commercial-licensed ones.
 - **No admin rights**: shell registration writes only to `HKCU`. Never require elevation.
-- **Never print during automated tests.** Tests use `Microsoft Print to PDF` or a fake `IPrintSink`. Real-printer checks are manual (see the test plan in requirements).
+- **Never print to a real printer during automated tests.** Tests print to `Microsoft Print to PDF` with `PrintRequest.OutputFile` set, then check pages by grey level. Real-printer checks are manual (see the test plan in requirements and `samples/`).
+- **PDFium is not thread-safe**: every native call goes through `PdfDocument`, which locks `PdfiumNative.Sync`.
+- **Don't change page settings per page** in `SheetPrintDocument`; many drivers restart duplex pairing when the DEVMODE changes mid-job.
 - **Spelling**: UK English in UI text and docs (colour, organise).
 - Nullable reference types on; warnings as errors in `Core`.
 

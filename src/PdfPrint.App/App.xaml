@@ -1,0 +1,45 @@
+﻿<Application x:Class="PdfPrint.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:PdfPrint.App.Services"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <SolidColorBrush x:Key="Accent" Color="#2B5797" />
+        <SolidColorBrush x:Key="AccentLight" Color="#E8EEF7" />
+        <SolidColorBrush x:Key="Muted" Color="#666666" />
+
+        <!-- Job list item, shared by the main and progress windows -->
+        <DataTemplate x:Key="JobTemplate" DataType="{x:Type svc:PrintJob}">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="Glyph" Text="•" FontWeight="Bold" Foreground="{StaticResource Muted}" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding FileName, Mode=OneWay}" FontWeight="SemiBold" />
+                        <Run Text="  ·  " Foreground="{StaticResource Muted}" />
+                        <Run Text="{Binding ModeName, Mode=OneWay}" Foreground="{StaticResource Muted}" />
+                    </TextBlock>
+                    <TextBlock x:Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
+                </StackPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="Printing">
+                    <Setter TargetName="Glyph" Property="Text" Value="⟳" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Done">
+                    <Setter TargetName="Glyph" Property="Text" Value="✓" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="#2E7D32" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Failed">
+                    <Setter TargetName="Glyph" Property="Text" Value="✕" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="#C62828" />
+                    <Setter TargetName="StatusText" Property="Foreground" Value="#C62828" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Application.Resources>
+</Application>
