@@ -15,32 +15,39 @@ internal static class ShellRegistration
     private const string ProgIdKey = @"Software\Classes\" + ProgId;
     private const string OpenWithKey = @"Software\Classes\.pdf\OpenWithProgids";
     private const string ApplicationsKey = @"Software\Classes\Applications\PdfPrint.exe";
-    private const string Icon = "shell32.dll,16"; // printer
-
     private const int ECF_SEPARATORBEFORE = 0x20;
 
-    public static void Register(string exePath)
+    /// <param name="classicMenu">
+    /// Add the classic (registry) right-click submenu. Pass false when the sparse package provides
+    /// the Windows 11 menu, otherwise the entry would appear twice under "Show more options".
+    /// </param>
+    public static void Register(string exePath, bool classicMenu = true)
     {
         string exe = $"\"{exePath}\"";
+        string icon = $"\"{exePath}\",0";
 
-        using (var menu = Registry.CurrentUser.CreateSubKey(MenuKey))
+        Registry.CurrentUser.DeleteSubKeyTree(MenuKey, throwOnMissingSubKey: false);
+        if (classicMenu)
         {
-            menu.SetValue("MUIVerb", "PDF Print");
-            menu.SetValue("Icon", Icon);
-            menu.SetValue("SubCommands", "");
+            using (var menu = Registry.CurrentUser.CreateSubKey(MenuKey))
+            {
+                menu.SetValue("MUIVerb", "PDF Print");
+                menu.SetValue("Icon", icon);
+                menu.SetValue("SubCommands", "");
+            }
+            AddCommand("1single", PrintMode.SingleA4.DisplayName(), $"{exe} --mode single \"%1\"");
+            AddCommand("2duplex", PrintMode.DuplexA4.DisplayName(), $"{exe} --mode duplex \"%1\"");
+            AddCommand("3booklet", PrintMode.BookletA3.DisplayName(), $"{exe} --mode booklet \"%1\"");
+            AddCommand("4open", "Open PDF Print…", $"{exe} \"%1\"", separatorBefore: true);
         }
-        AddCommand("1single", PrintMode.SingleA4.DisplayName(), $"{exe} --mode single \"%1\"");
-        AddCommand("2duplex", PrintMode.DuplexA4.DisplayName(), $"{exe} --mode duplex \"%1\"");
-        AddCommand("3booklet", PrintMode.BookletA3.DisplayName(), $"{exe} --mode booklet \"%1\"");
-        AddCommand("4open", "Open PDF Print…", $"{exe} \"%1\"", separatorBefore: true);
 
         // "Open with" entry, so Edge downloads (and anything else) can hand PDFs to us.
         using (var prog = Registry.CurrentUser.CreateSubKey(ProgIdKey))
         {
             prog.SetValue("", "PDF document (PDF Print)");
             prog.SetValue("FriendlyTypeName", "PDF document");
-            using var icon = prog.CreateSubKey("DefaultIcon");
-            icon.SetValue("", Icon);
+            using var defaultIcon = prog.CreateSubKey("DefaultIcon");
+            defaultIcon.SetValue("", icon);
             using var cmd = prog.CreateSubKey(@"shell\open\command");
             cmd.SetValue("", $"{exe} \"%1\"");
         }
@@ -58,7 +65,7 @@ internal static class ShellRegistration
         }
 
         NotifyShell();
-        Log.Info($"Registered Explorer integration for {exePath}");
+        Log.Info($"Registered Explorer integration for {exePath} (classic menu: {classicMenu})");
     }
 
     public static void Unregister()
@@ -72,12 +79,6 @@ internal static class ShellRegistration
         }
         NotifyShell();
         Log.Info("Removed Explorer integration");
-    }
-
-    public static string? RegisteredExe()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(MenuKey + @"\shell\4open\command");
-        return key?.GetValue("") is string cmd ? cmd.Split('"', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() : null;
     }
 
     private static void AddCommand(string key, string text, string command, bool separatorBefore = false)

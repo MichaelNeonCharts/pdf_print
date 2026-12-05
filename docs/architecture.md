@@ -100,3 +100,5 @@ Vector is the default. Bitmap stays available (`"RenderMethod": "Bitmap"` in set
 | D4 | 2026-12-05 | Impose at render time with PDFium straight to the printer HDC (vector). Dropped PDFsharp and the intermediate PDF: fewer dependencies, PDFium handles CropBox and /Rotate correctly. "Save booklet PDF" can be done by printing to Microsoft Print to PDF. |
 | D5 | 2026-12-05 | Landscape pages rotate anticlockwise into portrait slots |
 | D6 | 2026-12-05 | Right-click printing never silently downgrades (e.g. no duplex): it fails with a message instead |
+| D7 | 2026-12-05 | Windows 11 menu via a native C++ IExplorerCommand plus a self-signed sparse package, not a .NET in-process COM server (which would load .NET into Explorer) |
+| D8 | 2026-12-05 | In the window, choosing a layout and printing are separate steps (explicit **Print** button), because one-click printing was too easy to trigger by accident |

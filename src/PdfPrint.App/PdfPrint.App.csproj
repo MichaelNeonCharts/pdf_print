@@ -6,7 +6,12 @@
     <AssemblyName>PdfPrint</AssemblyName>
     <RootNamespace>PdfPrint.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>PdfPrint.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="PdfPrint.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PdfPrint.Core\PdfPrint.Core.csproj" />

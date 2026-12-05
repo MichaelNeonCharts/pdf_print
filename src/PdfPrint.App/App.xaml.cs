@@ -155,7 +155,7 @@ public partial class App : Application
             if (o.Action == CliAction.Register)
             {
                 string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PdfPrint.exe");
-                ShellRegistration.Register(exe);
+                ShellRegistration.Register(exe, o.ClassicMenu);
                 if (!o.Quiet)
                     MessageBox.Show(
                         "Added 'PDF Print' to the right-click menu for PDF files.\n\n" +
@@ -176,3 +176,4 @@ public partial class App : Application
         }
     }
 }
+

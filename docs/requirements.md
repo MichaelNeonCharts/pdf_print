@@ -54,7 +54,8 @@ PdfPrint.exe --register | --unregister           add/remove Explorer integration
 ### UI (main window)
 
 - Shows the file name, page count and a thumbnail of page 1 (later: a booklet sheet preview).
-- Three large mode buttons; the last-used mode is highlighted.
+- Three large layout buttons that only **select** a mode (the last-used one is pre-selected), each showing its sheet count.
+- A separate **Print** button with a summary (file → mode on printer, sheets, copies, options). Nothing prints until it's pressed, and it is briefly disabled afterwards to stop double prints.
 - Collapsible *More options*: printer, copies, page range, greyscale, actual size.
 - Status line showing progress (`Sending sheet 3 of 6…`) and errors in plain English.
 

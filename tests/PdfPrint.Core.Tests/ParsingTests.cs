@@ -71,6 +71,8 @@ public class CommandLineTests
     {
         Assert.Equal(CliAction.Register, CommandLineOptions.Parse(["--register"]).Action);
         Assert.True(CommandLineOptions.Parse(["--unregister", "--quiet"]).Quiet);
+        Assert.True(CommandLineOptions.Parse(["--register"]).ClassicMenu);
+        Assert.False(CommandLineOptions.Parse(["--register", "--no-classic-menu"]).ClassicMenu);
     }
 
     [Theory]

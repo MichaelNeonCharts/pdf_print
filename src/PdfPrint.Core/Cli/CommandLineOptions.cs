@@ -1,4 +1,4 @@
-namespace PdfPrint.Core.Cli;
+﻿namespace PdfPrint.Core.Cli;
 
 public enum CliAction { OpenWindow, Print, Register, Unregister, Help }
 
@@ -12,6 +12,9 @@ public sealed record CommandLineOptions
     public bool Greyscale { get; init; }
     public bool ActualSize { get; init; }
     public bool Quiet { get; init; }
+
+    /// <summary>With --register: skip the classic menu (the Windows 11 package provides it).</summary>
+    public bool ClassicMenu { get; init; } = true;
     public List<string> Files { get; init; } = [];
 
     public const string Usage = """
@@ -26,6 +29,7 @@ public sealed record CommandLineOptions
               --grey
               --actual-size
           PdfPrint.exe --register [--quiet]       Add Explorer right-click menu (current user)
+              --no-classic-menu   only the 'Open with' entry (Windows 11 menu comes from the package)
           PdfPrint.exe --unregister [--quiet]     Remove it
         """;
 
@@ -72,6 +76,9 @@ public sealed record CommandLineOptions
                 case "--unregister":
                     o = o with { Action = CliAction.Unregister };
                     break;
+                case "--no-classic-menu":
+                    o = o with { ClassicMenu = false };
+                    break;
                 case "--quiet" or "-q":
                     o = o with { Quiet = true };
                     break;
@@ -99,3 +106,4 @@ public sealed record CommandLineOptions
         }
     }
 }
+

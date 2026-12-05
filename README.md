@@ -26,7 +26,9 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1     # build, instal
 powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1   # remove everything
 ```
 
-This installs to `%LOCALAPPDATA%\Programs\PdfPrint` and adds a Start menu shortcut. On Windows 11 the right-click entry is under **Show more options** (or Shift+F10).
+This installs to `%LOCALAPPDATA%\Programs\PdfPrint`, adds a Start menu shortcut, and registers a signed sparse package, so **PDF Print** appears on the main Windows 11 right-click menu. The first install creates a self-signed certificate and asks once for admin (UAC) to trust it. Building the menu handler needs the MSVC C++ build tools and the Windows SDK. Without them, or with `-Classic`, the classic menu under *Show more options* is used instead.
+
+In the window, the layout buttons only *select*; nothing prints until you press **Print**, which shows a summary of what will happen. Right-click menu items still print straight away.
 
 ## First test prints
 

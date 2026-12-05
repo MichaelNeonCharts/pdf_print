@@ -1,0 +1,4 @@
+LIBRARY PdfPrintShell
+EXPORTS
+    DllGetClassObject   PRIVATE
+    DllCanUnloadNow     PRIVATE

@@ -36,10 +36,11 @@ Exit criteria: all six manual tests in [requirements.md](requirements.md) pass o
 
 - [ ] Booklet sheet preview in the window
 - [ ] *Save booklet PDF…* (print to Microsoft Print to PDF with a chosen file name)
-- [ ] App icon
+- [x] App icon
+- [x] Confirm step in the window: layout buttons select, a separate **Print** button prints (with summary and a short double-click guard)
 - [ ] Trim install size (139 MB self-contained; consider framework-dependent or trimming)
 - [ ] Per-mode tray selection in the UI (exists in settings.json already)
-- [ ] Windows 11 top-level context menu (IExplorerCommand plus sparse package)
+- [x] Windows 11 top-level context menu (IExplorerCommand plus sparse package)
 - [ ] Installer or MSIX
 - [ ] Send To shortcuts
 
