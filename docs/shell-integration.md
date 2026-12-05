@@ -1,0 +1,61 @@
+# Shell integration
+
+How the app is launched from outside its own window.
+
+## 1. Explorer right-click (phase 1)
+
+Register per-user (no admin) under the `.pdf` system file association, so it works whichever app is the default PDF viewer:
+
+```
+HKCU\Software\Classes\SystemFileAssociations\.pdf\shell\PdfPrint
+    MUIVerb        = "PDF Print"
+    Icon           = "<install>\PdfPrint.exe,0"
+    SubCommands    = ""                      ; makes it a cascading menu
+    \shell\1single
+        (Default)  = "Single-sided A4"
+        \command   (Default) = "<install>\PdfPrint.exe" --mode single "%1"
+    \shell\2duplex
+        (Default)  = "Double-sided A4"
+        \command   (Default) = "<install>\PdfPrint.exe" --mode duplex "%1"
+    \shell\3booklet
+        (Default)  = "Booklet (A3)"
+        \command   (Default) = "<install>\PdfPrint.exe" --mode booklet "%1"
+    \shell\4open
+        (Default)  = "Open PDF Print…"
+        CommandFlags = dword:0x20            ; separator before this item
+        \command   (Default) = "<install>\PdfPrint.exe" "%1"
+```
+
+- Written by `PdfPrint.exe --register` and removed by `--unregister`. Call `SHChangeNotify(SHCNE_ASSOCCHANGED)` afterwards.
+- **Multi-select:** Explorer starts one process per file (the limit is 15 files by default). The single-instance pipe merges them into one queue, so the user sees one window or one progress toast.
+- **Windows 11:** these verbs appear under *Show more options* (or Shift+F10). See phase 2.
+
+### Phase 2: Windows 11 top-level menu
+
+Requires an `IExplorerCommand` COM handler (`PdfPrint.Shell`) plus a **sparse MSIX package** to give the app package identity. Development builds need a self-signed certificate. Deferred until the core app is solid.
+
+### Optional: Send To
+
+Drop `.lnk` shortcuts such as `PDF Print - Booklet.lnk` into `shell:sendto`. It's a trivial fallback that also works for multi-select. Could be added by `--register`.
+
+## 2. Window: file picker and drag and drop (phase 1)
+
+- *Browse…* uses `Microsoft.Win32.OpenFileDialog` with the `*.pdf` filter and multi-select.
+- The window sets `AllowDrop=true` and accepts `DataFormats.FileDrop`; non-PDF files are rejected with a message.
+- Dropping onto the **exe or a desktop shortcut** also works for free, because Windows passes the paths as arguments.
+
+## 3. Microsoft Edge (phase 3)
+
+Edge renders PDFs in its own viewer and its print dialog can't run our imposition. Options, simplest first:
+
+| Option | How | Effort |
+|--------|-----|--------|
+| **A. Open externally** | Register PdfPrint as an *Open with* handler for `.pdf` (`HKCU\Software\Classes\Applications\PdfPrint.exe` + `OpenWithProgids`). In Edge turn on *Settings → Cookies and site permissions → PDF documents → Always download PDF files*, then open the download (or set PdfPrint as the `.pdf` handler / use *Open with*). PDFs then open in the PdfPrint window. | Low |
+| **B. Download and right-click** | Use the Edge downloads flyout → *Show in folder* → right-click. No code needed. | None |
+| **C. Edge extension + native messaging** | Toolbar button / context-menu item "Print with PDF Print" sends the current PDF URL to a native-messaging host (PdfPrint.exe), which downloads it and opens the window. Needs an extension manifest plus an HKCU native-messaging registration. | Medium |
+
+Plan: ship **A** in phase 1 as part of `--register` (it's cheap) and evaluate **C** in phase 3.
+
+## Uninstall
+
+`--unregister` removes every key written above, plus any Send To shortcuts. Nothing is written outside HKCU, `%APPDATA%\PdfPrint` and `%LOCALAPPDATA%\PdfPrint`.

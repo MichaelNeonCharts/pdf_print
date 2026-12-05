@@ -1,0 +1,42 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and other contributors) working in this repository.
+
+## Project in one paragraph
+
+PDF Print is a Windows desktop app (C# / .NET 10 / WPF) that prints a PDF in one of three modes: single-sided A4, double-sided A4, or an A4 booklet imposed onto A3 sheets. The target printer is an OKI C811dn (installed locally as `OKI C811(PCL)`), but nothing may be hard-wired to that model: capabilities are read from the driver. It is launched from the Explorer right-click menu, from its own window (file picker, drag and drop), from the command line and, later, from Edge.
+
+## Read first
+
+- [docs/requirements.md](docs/requirements.md): scope; don't add features outside it without asking
+- [docs/architecture.md](docs/architecture.md): stack, layering, and decisions already made
+- [docs/booklet-imposition.md](docs/booklet-imposition.md): before touching booklet code
+
+## Commands
+
+```powershell
+dotnet build                                   # build solution
+dotnet test                                    # run all tests
+dotnet run --project src/PdfPrint.App -- <args>
+```
+
+## Conventions
+
+- **Layering**: `PdfPrint.Core` has no UI or WPF references. All imposition, page-order and print-settings logic lives there and is unit tested. `PdfPrint.App` is a thin shell.
+- **Pure functions for imposition**: page-order calculation takes a page count and returns sheet/side/slot assignments. No I/O, so it's easy to test.
+- **Licensing**: only permissive dependencies (MIT, BSD, Apache-2.0). Do **not** add AGPL/GPL libraries (e.g. iText, MuPDF, Ghostscript) or commercial-licensed ones.
+- **No admin rights**: shell registration writes only to `HKCU`. Never require elevation.
+- **Never print during automated tests.** Tests use `Microsoft Print to PDF` or a fake `IPrintSink`. Real-printer checks are manual (see the test plan in requirements).
+- **Spelling**: UK English in UI text and docs (colour, organise).
+- Nullable reference types on; warnings as errors in `Core`.
+
+## Gotchas
+
+- `System.Drawing.Printing.Duplex.Vertical` = **long-edge** flip; `Duplex.Horizontal` = **short-edge** flip. Booklet (A3 landscape) needs short-edge. See [docs/printer-oki-c811.md](docs/printer-oki-c811.md).
+- Windows 11 shows classic registry context-menu verbs under *Show more options*. That is accepted for phase 1.
+- Explorer launches one process per selected file. The app must be single-instance and forward extra files to the running instance.
+
+## Git
+
+- Default branch `main`. Repo is private on GitHub (`pdf_print`).
+- Small, focused commits; keep docs updated in the same commit as behaviour changes.
