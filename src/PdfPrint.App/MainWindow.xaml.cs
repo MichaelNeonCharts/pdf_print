@@ -31,6 +31,12 @@ public partial class MainWindow : Window
         PrinterBox.ItemsSource = printers;
         PrinterBox.SelectedItem = PrinterDiscovery.ChoosePrinter(App.Settings.LastPrinter);
 
+        Closed += (_, _) =>
+        {
+            foreach (var f in _files)
+                f.Forget();
+        };
+
         _selected = App.Settings.LastMode;
         HighlightSelected();
         Refresh();
@@ -58,11 +64,21 @@ public partial class MainWindow : Window
             FileList.SelectedIndex = 0;
     }
 
+    /// <summary>Adds a file if it isn't in the list yet, and selects it.</summary>
+    public void SelectFile(string path)
+    {
+        AddFiles([path]);
+        FileList.SelectedItem = _files.FirstOrDefault(f => f.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+    }
+
     private void Refresh()
     {
         DropHint.Visibility = _files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        RemoveButton.IsEnabled = FileList.SelectedItem is not null;
-        Preview.Source = (FileList.SelectedItem as FileEntry)?.Thumbnail;
+        var selected = FileList.SelectedItem as FileEntry;
+        RemoveButton.IsEnabled = selected is not null;
+        ViewButton.IsEnabled = selected?.CanView == true;
+        PasswordButton.Visibility = selected?.PrintBlocked == true ? Visibility.Visible : Visibility.Collapsed;
+        Preview.Source = selected?.Thumbnail;
 
         var ready = _files.Where(f => f.IsOk).ToList();
         bool any = ready.Count > 0;
@@ -214,6 +230,7 @@ public partial class MainWindow : Window
                 Greyscale = GreyBox.IsChecked == true,
                 ActualSize = ActualSizeBox.IsChecked == true,
                 IgnoreWarnings = ignoreWarnings,
+                OwnerPassword = f.PasswordForJob(),
             });
         }
 
@@ -242,13 +259,41 @@ public partial class MainWindow : Window
 
     private void Remove_Click(object sender, RoutedEventArgs e) => RemoveSelected();
 
-    private void Clear_Click(object sender, RoutedEventArgs e) => _files.Clear();
+    private void Clear_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var f in _files)
+            f.Forget();
+        _files.Clear();
+    }
+
+    private void View_Click(object sender, RoutedEventArgs e) => ViewSelected();
+
+    private void FileList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Only on a file, not on the empty part of the list or its scroll bar.
+        if (e.ChangedButton == MouseButton.Left && e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(FileList, source) is ListBoxItem)
+            ViewSelected();
+    }
+
+    private void ViewSelected()
+    {
+        if (FileList.SelectedItem is FileEntry { CanView: true } f)
+            App.Current.ShowViewer(f.Path);
+    }
+
+    private void Password_Click(object sender, RoutedEventArgs e)
+    {
+        if (FileList.SelectedItem is FileEntry { PrintBlocked: true } f)
+            new PasswordWindow(f) { Owner = this }.ShowDialog();
+    }
 
     private void RemoveSelected()
     {
         if (FileList.SelectedItem is FileEntry f)
         {
             int index = FileList.SelectedIndex;
+            f.Forget();
             _files.Remove(f);
             if (_files.Count > 0)
                 FileList.SelectedIndex = Math.Min(index, _files.Count - 1);

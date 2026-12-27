@@ -44,6 +44,14 @@ Exit criteria: all six manual tests in [requirements.md](requirements.md) pass o
 - [ ] Installer or MSIX
 - [ ] Send To shortcuts
 
+## Phase 2b: Viewer
+
+- [x] Viewer window: open, scroll, page number, zoom, back to print
+- [x] View print-blocked PDFs; print them with the owner password only
+- [x] Column reading with Page Down
+- [x] Vertical Japanese with Page Down (beta)
+- [ ] Try column and vertical reading on real documents and tune the limits in `ColumnFinder` and `VerticalTextFinder`
+
 ## Phase 3: Edge
 
 - [ ] Evaluate an Edge extension with a native-messaging host (see [shell-integration.md](shell-integration.md) option C)

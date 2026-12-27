@@ -35,7 +35,7 @@ public static class PdfPrinter
         PdfDocument pdf;
         try
         {
-            pdf = PdfDocument.Open(request.FilePath);
+            pdf = PdfDocument.Open(request.FilePath, request.OwnerPassword);
         }
         catch (PdfLoadException ex)
         {
@@ -45,7 +45,7 @@ public static class PdfPrinter
         using (pdf)
         {
             if (!pdf.CanPrint)
-                throw new PrintException($"'{Path.GetFileName(request.FilePath)}' doesn't allow printing.");
+                throw new PrintException($"'{Path.GetFileName(request.FilePath)}' doesn't allow printing. Open it in PDF Print to view it, or to enter the owner password.");
             if (pdf.PageCount == 0)
                 throw new PrintException($"'{Path.GetFileName(request.FilePath)}' has no pages.");
 

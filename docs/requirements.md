@@ -2,7 +2,7 @@
 
 ## Goal
 
-Print a PDF correctly in one of three layouts with one or two clicks, with no fiddling in printer driver dialogs.
+Print a PDF correctly in one of three layouts with one or two clicks, with no fiddling in printer driver dialogs, and read it on screen first if needed.
 
 ## Users and environment
 
@@ -29,6 +29,22 @@ Common to all modes:
 - **R5** Optional page range (e.g. `1-4, 7`). In booklet mode the range is applied *before* imposition.
 - **R6** Printer selection defaults to the first installed printer whose name contains `OKI C811`, otherwise the Windows default. The last-used printer is remembered.
 - **R7** Before printing, warn if the selected printer reports no duplex (M2, M3) or no A3 (M3). In the window the user can choose to print anyway; right-click printing refuses and explains why.
+
+### Viewing
+
+A deliberately short list, agreed on 2026-12-27.
+
+| ID | Feature | Behaviour |
+|----|---------|-----------|
+| V1 | Open | *View*, or a double-click in the file list, opens the PDF in its own window. |
+| V2 | Move around | Scroll, Page Down/Up, Home/End, or type a page number. |
+| V3 | Zoom | In, out and fit to width. |
+| V4 | Print | Takes you back to the print window with that PDF selected. Printing itself is unchanged. |
+| V5 | Print-blocked PDFs | Can always be viewed. They print only once the owner password has been typed. The password is never saved or logged, and there is no other way past the block. |
+| V6 | Column reading | One column fills the window. Page Down goes down it, then to the next column, then to the next page; Page Up is the exact reverse. Anything that spans the page, and pages without columns, are shown at full width. The number of columns (1-3) can be chosen by hand. |
+| V7 | Vertical Japanese (beta) | Starts with whole lines fitted to the window's height; Page Down moves right to left, then to the next block or page. Zoomed in further, it goes down each line first. Can be switched off. |
+
+Left out on purpose: search, copying text, notes, editing, form filling, PDFs that need a password to open, large-text view and read aloud, a *View* item in the right-click menu, and becoming the default PDF app.
 
 ### Launch methods
 
@@ -71,6 +87,8 @@ PdfPrint.exe --register | --unregister           add/remove Explorer integration
 ## Out of scope (for now)
 
 - Printing non-PDF files.
+- Viewer features beyond V1-V7.
+- Any way round a print block without the owner password.
 - N-up other than the booklet mode, posters, saddle-stitch creep compensation (may revisit).
 - macOS/Linux.
 
@@ -84,3 +102,4 @@ Use the PDFs in `samples/` (each page shows its number, a TOP arrow and its orie
 4. M3 with a 5-page PDF: pages 6–8 blank at the back of the booklet.
 5. M3 with a landscape-page PDF: pages rotated and fit.
 6. Right-click with 3 files selected: one window, 3 jobs queued.
+7. `print-blocked-owner-password-is-owner-test.pdf`: opens with *View*; *Print* stays off until the owner password `owner-test` is typed.

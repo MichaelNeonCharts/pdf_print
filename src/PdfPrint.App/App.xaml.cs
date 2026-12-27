@@ -15,9 +15,10 @@ public partial class App : Application
     private SingleInstance? _instance;
     private MainWindow? _main;
     private ProgressWindow? _progress;
+    private readonly Dictionary<string, ViewerWindow> _viewers = new(StringComparer.OrdinalIgnoreCase);
 
     internal static AppSettings Settings { get; private set; } = new();
-    internal static JobQueue Queue { get; private set; } = null!;
+    internal static JobQueue Queue { get; set; } = null!;
     internal static new App Current => (App)Application.Current;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -130,6 +131,29 @@ public partial class App : Application
         _main.Activate();
     }
 
+    /// <summary>Opens a PDF in its own window, or brings that window forward if it's already open.</summary>
+    internal async void ShowViewer(string path)
+    {
+        if (_viewers.TryGetValue(path, out var open))
+        {
+            if (open.WindowState == WindowState.Minimized)
+                open.WindowState = WindowState.Normal;
+            open.Activate();
+            return;
+        }
+
+        var viewer = new ViewerWindow(path, print: file =>
+        {
+            ShowMain();
+            _main!.SelectFile(file);
+        });
+        _viewers.Add(path, viewer);
+        viewer.Closed += (_, _) => { _viewers.Remove(path); ExitIfIdle(); };
+        viewer.Show();
+        if (!await viewer.LoadAsync() && _viewers.ContainsKey(path))
+            viewer.Close();
+    }
+
     private void ShowProgress()
     {
         if (_progress is null)
@@ -144,7 +168,7 @@ public partial class App : Application
     /// <summary>Quit once no window is open and nothing is printing.</summary>
     internal void ExitIfIdle()
     {
-        if (_main is null && _progress is null && !Queue.IsBusy)
+        if (_main is null && _progress is null && _viewers.Count == 0 && !Queue.IsBusy)
             Shutdown();
     }
 

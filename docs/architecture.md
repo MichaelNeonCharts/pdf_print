@@ -27,6 +27,7 @@ pdf_print/
 │  │  ├─ Layout/                # PageLayout: slots, fit/rotate/centre, hard-margin handling
 │  │  ├─ PageRanges/            # "1-4,7" parser
 │  │  ├─ Pdf/                   # PdfiumNative (P/Invoke), PdfDocument
+│  │  ├─ Reading/               # viewer logic: page positions, columns, vertical text, Page Down stops
 │  │  ├─ Printers/              # PrinterCapabilities, PrinterDiscovery
 │  │  ├─ Printing/              # PdfPrinter (entry point), SheetPrintDocument, PrintSettingsFactory
 │  │  ├─ Settings/              # AppSettings (JSON)
@@ -34,9 +35,12 @@ pdf_print/
 │  └─ PdfPrint.App/             # WPF exe "PdfPrint.exe"
 │     ├─ App.xaml(.cs)          # startup: parse CLI → register / forward / window / direct print
 │     ├─ MainWindow             # file list, drag and drop, mode buttons, options, job list
+│     ├─ ViewerWindow           # shows one PDF; PageCanvas draws the pages
+│     ├─ PasswordWindow         # owner password for print-blocked PDFs
 │     ├─ ProgressWindow         # small pop-up for right-click printing
 │     └─ Services/              # SingleInstance (mutex + pipe), JobQueue (STA worker), ShellRegistration
 ├─ tests/PdfPrint.Core.Tests/
+├─ tests/PdfPrint.App.Tests/    # opens real windows on an STA thread; never prints
 ├─ samples/                     # numbered test PDFs for real-printer checks
 └─ scripts/                     # install.ps1 / uninstall.ps1
 ```
@@ -76,6 +80,22 @@ Vector is the default. Bitmap stays available (`"RenderMethod": "Bitmap"` in set
 - Pages are scaled to fit and centred, keeping their aspect ratio. *Actual size* prints at 100%.
 - Landscape pages in a portrait slot are turned 90° anticlockwise (top of the page to the left), as Windows and Acrobat do.
 
+## Viewer
+
+```
+PdfDocument ─► PageCanvas        draws the visible part of each page (RenderPart), off the UI thread
+     │
+     └─► PageAnalyser            one small picture per page, analysed when needed and remembered
+           ├─ ColumnFinder          white gaps → blocks in reading order
+           └─ VerticalTextFinder    character order or look of the page → tiers and lines (beta)
+                 └─► ReadingStops   window size + blocks → list of Page Down positions
+```
+
+- Columns and lines are found in the **picture** of the page, so scans work and no text layer is needed. The PDF's own character order is only used to tell vertical text from horizontal, because a table can look like upright lines.
+- Page Down walks a list of stops and Page Up walks the same list backwards, so they always mirror each other.
+- Only what's in or near the window is rendered, so a large zoom needs no more memory than the window.
+- **Print blocks**: `PdfDocument.CanPrint` is PDFium's permission bit. Opening with the owner password (`PdfPassword`) grants every permission. `PdfPrinter` checks `CanPrint` for each job, so the window can't skip it. `PdfPassword` hides its value from `ToString` and JSON, each job gets its own copy, and the copy is cleared when the job ends.
+
 ## Key components
 
 - **`PrintSettingsFactory`**: the only place that maps mode to paper, orientation and duplex. Duplex: `Vertical` = long edge (A4 duplex), `Horizontal` = short edge (A3 booklet).
@@ -88,6 +108,7 @@ Vector is the default. Bitmap stays available (`"RenderMethod": "Bitmap"` in set
 
 - Unit tests: booklet ordering invariants, layout geometry, page ranges, CLI parsing.
 - Integration tests (`Category=Integration`) print generated grey-level PDFs through **Microsoft Print to PDF** to a file. They then render the result with PDFium and identify each page by its grey value, which checks page order, blanks, A3/A4 size and rotation. They are skipped silently if that driver is missing.
+- Viewer tests (`PdfPrint.App.Tests`) open real windows with the PDFs in `samples/`, press keys and check the position. Set `PDFPRINT_SCREENSHOTS` to a folder to save pictures of the window.
 - Real-printer checks are manual: see the test plan in [requirements.md](requirements.md) and the PDFs in `samples/`.
 
 ## Decisions log
@@ -102,3 +123,6 @@ Vector is the default. Bitmap stays available (`"RenderMethod": "Bitmap"` in set
 | D6 | 2026-12-05 | Right-click printing never silently downgrades (e.g. no duplex): it fails with a message instead |
 | D7 | 2026-12-05 | Windows 11 menu via a native C++ IExplorerCommand plus a self-signed sparse package, not a .NET in-process COM server (which would load .NET into Explorer) |
 | D8 | 2026-12-05 | In the window, choosing a layout and printing are separate steps (explicit **Print** button), because one-click printing was too easy to trigger by accident |
+| D9 | 2026-12-27 | The viewer draws with the PDFium we already ship: no new dependency, and the screen matches the print |
+| D10 | 2026-12-27 | A print block is lifted only by the owner password, never bypassed |
+| D11 | 2026-12-27 | Vertical text starts with whole lines fitted to the window. If only part of a line fits, every line needs its own trip down (56 presses for a 28-line page), so that only happens when the user zooms in |

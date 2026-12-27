@@ -54,6 +54,17 @@ internal static class PdfiumNative
     [DllImport(Lib)] public static extern float FPDF_GetPageWidthF(IntPtr page);
     [DllImport(Lib)] public static extern float FPDF_GetPageHeightF(IntPtr page);
 
+    /// <summary>Quarter turns that the page's /Rotate asks for (0-3).</summary>
+    [DllImport(Lib)] public static extern int FPDFPage_GetRotation(IntPtr page);
+
+    [DllImport(Lib)] public static extern IntPtr FPDFText_LoadPage(IntPtr page);
+    [DllImport(Lib)] public static extern void FPDFText_ClosePage(IntPtr textPage);
+    [DllImport(Lib)] public static extern int FPDFText_CountChars(IntPtr textPage);
+
+    /// <summary>A character's box in points, measured from the bottom left of the page.</summary>
+    [DllImport(Lib)]
+    public static extern int FPDFText_GetCharBox(IntPtr textPage, int index, out double left, out double right, out double bottom, out double top);
+
     /// <summary>Renders directly to a Windows device context (vector output on printers).</summary>
     [DllImport(Lib)]
     public static extern void FPDF_RenderPage(IntPtr hdc, IntPtr page, int startX, int startY, int sizeX, int sizeY, int rotate, int flags);

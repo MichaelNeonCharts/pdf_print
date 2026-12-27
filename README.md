@@ -1,6 +1,6 @@
 # PDF Print
 
-A small Windows desktop application for printing PDFs in one of three fixed layouts, tuned for the **OKI C811dn** (and similar A3 duplex colour lasers).
+A small Windows desktop application for viewing PDFs and printing them in one of three fixed layouts, tuned for the **OKI C811dn** (and similar A3 duplex colour lasers).
 
 | Mode | Paper | Duplex | Result |
 |------|-------|--------|--------|
@@ -14,6 +14,18 @@ A small Windows desktop application for printing PDFs in one of three fixed layo
 2. **Window**: pick a file with *Browse…* or **drag and drop** one or more PDFs onto it.
 3. **Edge** (later phase): see [docs/roadmap.md](docs/roadmap.md).
 4. **Command line**: `PdfPrint.exe --mode booklet "C:\path\file.pdf"`.
+
+## Viewing
+
+Select a PDF in the window and press **View**, or double-click it. It opens in its own window:
+
+- **Move around**: scroll, use Page Down and Page Up, or type a page number and press Enter.
+- **Zoom**: − and + (or Ctrl with − or +, or Ctrl and the mouse wheel), and **Fit width** (Ctrl+0).
+- **Columns**: one column fills the window. Page Down goes down it, then to the next column, then to the next page; Page Up goes back the same way. Titles and pictures across the page are shown at full width, and so are pages where no columns are found. If the wrong columns are found, choose 1, 2 or 3 yourself.
+- **Vertical Japanese (beta)**: whole lines fit the window's height, and Page Down moves from right to left, then to the next page. Zoom in further and Page Down goes down each line before moving left to the next one. Tilted scans and lines beside pictures can be miscounted; press the button again to switch it off.
+- **Print…** goes back to the print window with that PDF selected.
+
+**Print-blocked PDFs** can be viewed. To print one, select it and press **Enter owner password…**. The password is only kept in memory while the PDF is in the list. Without it the block stays; there is no way round it, and right-click printing always refuses.
 
 ## Status
 
@@ -37,6 +49,8 @@ Use the numbered PDFs in [samples/](samples/). Each page shows its number, a "TO
 1. `booklet-test-8-pages.pdf` → **Booklet (A3)**. Fold the 2 sheets; pages should read 1–8 in order, all upright.
 2. `booklet-test-5-pages.pdf` → **Booklet (A3)**. Pages 6–8 should be blank at the back.
 3. `mixed-orientation-4-pages.pdf` → **Double-sided A4**. Backs upright; landscape pages turned to fit.
+
+For the viewer: `reading-columns-3-pages.pdf`, `reading-vertical-japanese-3-pages.pdf` and `print-blocked-owner-password-is-owner-test.pdf` (the owner password is `owner-test`).
 
 If booklet backs come out upside down, set `"BookletFlipBackSides": true` in `%APPDATA%\PdfPrint\settings.json` (see [docs/printer-oki-c811.md](docs/printer-oki-c811.md)).
 

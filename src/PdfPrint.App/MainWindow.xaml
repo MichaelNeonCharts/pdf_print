@@ -37,6 +37,7 @@
                 <Grid>
                     <ListBox x:Name="FileList" BorderThickness="0" Background="Transparent"
                              SelectionChanged="FileList_SelectionChanged" KeyDown="FileList_KeyDown"
+                             MouseDoubleClick="FileList_MouseDoubleClick"
                              HorizontalContentAlignment="Stretch">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type local:FileEntry}">
@@ -69,8 +70,12 @@
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
             <Button Content="Browse…" Padding="12,4" Click="Browse_Click" />
+            <Button x:Name="ViewButton" Content="View" Padding="12,4" Margin="8,0,0,0" Click="View_Click" IsEnabled="False"
+                    ToolTip="Open the selected PDF in its own window. You can also double-click it." />
             <Button x:Name="RemoveButton" Content="Remove" Padding="12,4" Margin="8,0,0,0" Click="Remove_Click" IsEnabled="False" />
             <Button Content="Clear" Padding="12,4" Margin="8,0,0,0" Click="Clear_Click" />
+            <Button x:Name="PasswordButton" Content="Enter owner password…" Padding="12,4" Margin="8,0,0,0" Click="Password_Click"
+                    Visibility="Collapsed" />
         </StackPanel>
 
         <!-- Mode buttons (select only) + Print (confirm) -->
