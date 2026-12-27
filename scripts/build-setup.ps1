@@ -34,4 +34,6 @@ foreach ($file in 'PdfPrint.exe', 'pdfium.dll', 'Instructions.html', 'LICENSE.tx
 & $iscc /Qp "/DAppVersion=$version" "/DSourceDir=$source" "/O$artifacts" (Join-Path $repo 'installer\PdfPrint.iss') | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
 
-Join-Path $artifacts "PdfViewPrint-Setup-$version.exe"
+$setup = Get-Item (Join-Path $artifacts "PdfViewPrint-Setup-$version.exe")
+Write-Host ("Built {0} ({1:N0} MB)" -f $setup.Name, ($setup.Length / 1MB)) -ForegroundColor Green
+$setup.FullName
