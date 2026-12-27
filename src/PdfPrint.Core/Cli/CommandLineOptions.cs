@@ -1,6 +1,6 @@
 ﻿namespace PdfPrint.Core.Cli;
 
-public enum CliAction { OpenWindow, Print, Register, Unregister, Help }
+public enum CliAction { OpenWindow, View, Print, Register, Unregister, Help }
 
 public sealed record CommandLineOptions
 {
@@ -18,11 +18,12 @@ public sealed record CommandLineOptions
     public List<string> Files { get; init; } = [];
 
     public const string Usage = """
-        PDF Print
+        PDF View/Print
 
           PdfPrint.exe [files...]                 Open the window with these files
+          PdfPrint.exe --view files...            Show each file in the viewer
           PdfPrint.exe --mode <mode> files...     Print straight away
-              <mode>        single | duplex | booklet
+              <mode>        single | duplex | booklet (A3 paper) | booklet-a4
               --printer "<name>"
               --copies N
               --pages "1-4,7"
@@ -49,8 +50,11 @@ public sealed record CommandLineOptions
                 case "--mode" or "-m":
                     var m = Next(ref i, a);
                     if (!PrintModeNames.TryParse(m, out var mode))
-                        throw new ArgumentException($"Unknown mode '{m}'. Use single, duplex or booklet.");
+                        throw new ArgumentException($"Unknown mode '{m}'. Use single, duplex, booklet or booklet-a4.");
                     o = o with { Mode = mode, Action = CliAction.Print };
+                    break;
+                case "--view":
+                    o = o with { Action = CliAction.View };
                     break;
                 case "--printer" or "-p":
                     o = o with { Printer = Next(ref i, a) };
@@ -95,6 +99,8 @@ public sealed record CommandLineOptions
 
         if (o.Action == CliAction.Print && files.Count == 0)
             throw new ArgumentException("--mode needs at least one PDF file.");
+        if (o.Action == CliAction.View && files.Count == 0)
+            throw new ArgumentException("--view needs at least one PDF file.");
 
         return o with { Files = files };
 

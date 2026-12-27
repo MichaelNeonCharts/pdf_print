@@ -31,20 +31,22 @@ internal static class ShellRegistration
         {
             using (var menu = Registry.CurrentUser.CreateSubKey(MenuKey))
             {
-                menu.SetValue("MUIVerb", "PDF Print");
+                menu.SetValue("MUIVerb", App.AppName);
                 menu.SetValue("Icon", icon);
                 menu.SetValue("SubCommands", "");
             }
-            AddCommand("1single", PrintMode.SingleA4.DisplayName(), $"{exe} --mode single \"%1\"");
-            AddCommand("2duplex", PrintMode.DuplexA4.DisplayName(), $"{exe} --mode duplex \"%1\"");
-            AddCommand("3booklet", PrintMode.BookletA3.DisplayName(), $"{exe} --mode booklet \"%1\"");
-            AddCommand("4open", "Open PDF Print…", $"{exe} \"%1\"", separatorBefore: true);
+            AddCommand("1view", "View", $"{exe} --view \"%1\"");
+            AddCommand("2single", PrintMode.SingleA4.DisplayName(), $"{exe} --mode single \"%1\"");
+            AddCommand("3duplex", PrintMode.DuplexA4.DisplayName(), $"{exe} --mode duplex \"%1\"");
+            AddCommand("4booklet", PrintMode.BookletA3.DisplayName(), $"{exe} --mode booklet \"%1\"");
+            AddCommand("5booklet-a4", PrintMode.BookletA4.DisplayName(), $"{exe} --mode booklet-a4 \"%1\"");
+            AddCommand("6open", $"Open {App.AppName}…", $"{exe} \"%1\"", separatorBefore: true);
         }
 
         // "Open with" entry, so Edge downloads (and anything else) can hand PDFs to us.
         using (var prog = Registry.CurrentUser.CreateSubKey(ProgIdKey))
         {
-            prog.SetValue("", "PDF document (PDF Print)");
+            prog.SetValue("", $"PDF document ({App.AppName})");
             prog.SetValue("FriendlyTypeName", "PDF document");
             using var defaultIcon = prog.CreateSubKey("DefaultIcon");
             defaultIcon.SetValue("", icon);
@@ -57,7 +59,7 @@ internal static class ShellRegistration
         }
         using (var app = Registry.CurrentUser.CreateSubKey(ApplicationsKey))
         {
-            app.SetValue("FriendlyAppName", "PDF Print");
+            app.SetValue("FriendlyAppName", App.AppName);
             using var cmd = app.CreateSubKey(@"shell\open\command");
             cmd.SetValue("", $"{exe} \"%1\"");
             using var types = app.CreateSubKey("SupportedTypes");

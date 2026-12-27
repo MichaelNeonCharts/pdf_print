@@ -16,13 +16,13 @@ public static class PrintSettingsFactory
     {
         PrintMode.SingleA4 => Duplex.Simplex,
         PrintMode.DuplexA4 => Duplex.Vertical,
-        PrintMode.BookletA3 => Duplex.Horizontal,
+        PrintMode.BookletA3 or PrintMode.BookletA4 => Duplex.Horizontal,
         _ => throw new ArgumentOutOfRangeException(nameof(mode)),
     };
 
-    public static bool IsLandscape(PrintMode mode) => mode == PrintMode.BookletA3;
+    public static bool IsLandscape(PrintMode mode) => mode.IsBooklet();
 
-    public static int SlotsPerSide(PrintMode mode) => mode == PrintMode.BookletA3 ? 2 : 1;
+    public static int SlotsPerSide(PrintMode mode) => mode.IsBooklet() ? 2 : 1;
 
     public static PrinterSettings Create(PrintRequest request, PrinterCapabilities caps, string? paperSourceName)
     {
@@ -32,7 +32,7 @@ public static class PrintSettingsFactory
             Collate = true,
         };
         ps.Copies = (short)Math.Clamp(request.Copies, 1, Math.Max((int)ps.MaximumCopies, 1));
-        ps.Duplex = caps.CanDuplex ? DuplexFor(request.Mode) : Duplex.Simplex;
+        ps.Duplex = caps.CanDuplex == false ? Duplex.Simplex : DuplexFor(request.Mode); // "not known" is worth a try
 
         if (request.OutputFile is not null)
         {
@@ -41,7 +41,7 @@ public static class PrintSettingsFactory
         }
 
         var page = ps.DefaultPageSettings;
-        page.PaperSize = (request.Mode == PrintMode.BookletA3 ? caps.A3 : caps.A4)
+        page.PaperSize = caps.PaperFor(request.Mode)
                          ?? throw new PrintException("The printer doesn't offer the paper size this mode needs.");
         page.Landscape = IsLandscape(request.Mode);
         page.Color = !request.Greyscale;

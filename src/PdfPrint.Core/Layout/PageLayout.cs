@@ -80,6 +80,17 @@ public static class PageLayout
     }
 
     /// <summary>
+    /// Whether a page fits its share of the paper (hard margins ignored) at 100%, allowing 1% for rounding.
+    /// </summary>
+    public static bool FitsSlotAtFullSize(double pageWidthPt, double pageHeightPt, DeviceGeometry g, int slotCount)
+    {
+        double slotW = g.PhysicalWidth / slotCount / g.DpiX * 72, slotH = g.PhysicalHeight / g.DpiY * 72;
+        const double tolerance = 1.01;
+        return Math.Min(pageWidthPt, pageHeightPt) <= Math.Min(slotW, slotH) * tolerance
+            && Math.Max(pageWidthPt, pageHeightPt) <= Math.Max(slotW, slotH) * tolerance;
+    }
+
+    /// <summary>
     /// Mirrors a placement for a sheet side that is turned 180° (used when a printer flips
     /// duplex backs the opposite way to what we expect).
     /// </summary>

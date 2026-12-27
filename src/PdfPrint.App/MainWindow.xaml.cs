@@ -27,17 +27,45 @@ public partial class MainWindow : Window
         ((INotifyCollectionChanged)App.Queue.Jobs).CollectionChanged += (_, _) => UpdateJobsVisibility();
         UpdateJobsVisibility();
 
-        var printers = PrinterDiscovery.InstalledPrinters();
+        _wanted = App.Settings.LastMode;
+        string? windowsDefault = App.DefaultPrinter();
+        var printers = App.ListPrinters()
+            .Select(name => new PrinterChoice(name, name.Equals(windowsDefault, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
         PrinterBox.ItemsSource = printers;
-        PrinterBox.SelectedItem = PrinterDiscovery.ChoosePrinter(App.Settings.LastPrinter);
+        string? first = PrinterDiscovery.ChoosePrinter(App.Settings.LastPrinter, printers.Select(p => p.Name).ToList(), windowsDefault);
+        PrinterBox.SelectedItem = printers.FirstOrDefault(p => p.Name.Equals(first, StringComparison.OrdinalIgnoreCase));
 
-        _selected = App.Settings.LastMode;
-        HighlightSelected();
-        Refresh();
+        Closed += (_, _) =>
+        {
+            foreach (var f in _files)
+                f.Forget();
+        };
+
+        _ = CheckPrinterAsync();
     }
 
-    /// <summary>Mode buttons only select; nothing prints until the Print button is pressed.</summary>
-    private PrintMode _selected;
+    /// <summary>What the printer list shows.</summary>
+    internal sealed record PrinterChoice(string Name, bool IsDefault)
+    {
+        public override string ToString() => IsDefault ? $"{Name}  (Windows default)" : Name;
+    }
+
+    /// <summary>
+    /// The layout that will print. Buttons only select; nothing prints until the Print button is pressed.
+    /// Null while the printer is being checked, or if it can't do anything suitable.
+    /// </summary>
+    private PrintMode? _selected;
+
+    /// <summary>The layout the user last chose. It comes back when a printer that can do it is selected.</summary>
+    private PrintMode _wanted;
+
+    /// <summary>What the selected printer can do; null while it's being checked.</summary>
+    private PrinterCapabilities? _printer;
+
+    private string? PrinterName => (PrinterBox.SelectedItem as PrinterChoice)?.Name;
+
+    private static readonly TimeSpan PrinterPatience = TimeSpan.FromSeconds(10);
 
     public void AddFiles(IEnumerable<string> paths)
     {
@@ -58,42 +86,124 @@ public partial class MainWindow : Window
             FileList.SelectedIndex = 0;
     }
 
+    /// <summary>Adds a file if it isn't in the list yet, and selects it.</summary>
+    public void SelectFile(string path)
+    {
+        AddFiles([path]);
+        FileList.SelectedItem = _files.FirstOrDefault(f => f.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+    }
+
     private void Refresh()
     {
         DropHint.Visibility = _files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        RemoveButton.IsEnabled = FileList.SelectedItem is not null;
-        Preview.Source = (FileList.SelectedItem as FileEntry)?.Thumbnail;
+        var selected = FileList.SelectedItem as FileEntry;
+        RemoveButton.IsEnabled = selected is not null;
+        ViewButton.IsEnabled = selected?.CanView == true;
+        PasswordButton.Visibility = selected?.PrintBlocked == true ? Visibility.Visible : Visibility.Collapsed;
+        Preview.Source = selected?.Thumbnail;
 
         var ready = _files.Where(f => f.IsOk).ToList();
         bool any = ready.Count > 0;
 
-        string single = Sheets(ready.Sum(f => PagesToPrint(f)));
-        string duplex = Sheets(ready.Sum(f => (PagesToPrint(f) + 1) / 2));
-        string booklet = Sheets(ready.Sum(f => BookletImposer.SheetCount(Math.Max(1, PagesToPrint(f)))), "A3 sheet");
-        SingleInfo.Text = any ? single : "One page per sheet";
-        DuplexInfo.Text = any ? duplex : "Flip on long edge";
-        BookletInfo.Text = any ? booklet : "Fold to an A4 booklet";
+        int SheetsFor(PrintMode mode) => ready.Sum(f => SheetCounter.Sheets(mode, PagesToPrint(f)));
 
-        PrintButton.IsEnabled = any && !_printCooldown;
+        foreach (var (button, info, mode, idle) in Layouts())
+        {
+            var check = _printer?.Check(mode);
+            button.IsEnabled = check?.Support != LayoutSupport.No;
+            button.ToolTip = check?.Detail;
+            string normal = any ? SheetCounter.Count(SheetsFor(mode), mode == PrintMode.BookletA3 ? "A3 sheet" : "sheet") : idle;
+            info.Text = check switch
+            {
+                { Support: LayoutSupport.No } => check.Short,
+                _ when any && mode.IsBooklet() => $"{normal}, {(mode == PrintMode.BookletA3 ? "folds to A4" : "folds to A5")}",
+                _ => normal,
+            };
+        }
+
+        PrintButton.IsEnabled = any && _selected is not null && !_printCooldown;
         if (!any)
         {
             Summary.Text = _files.Count == 0 ? "Add a PDF to print." : "None of the files can be printed.";
         }
+        else if (PrinterName is not { } printer)
+        {
+            Summary.Text = "Choose a printer.";
+        }
+        else if (_printer is null)
+        {
+            Summary.Text = $"Checking what {printer} can do…";
+        }
+        else if (_selected is not { } mode)
+        {
+            Summary.Text = _printer.IsValid ? "Choose a layout." : $"{printer} can't be found. Choose another printer.";
+        }
         else
         {
             string what = ready.Count == 1 ? ready[0].Name : $"{ready.Count} PDFs";
-            string printer = PrinterBox.SelectedItem as string ?? "(no printer)";
-            string sheets = _selected switch { PrintMode.SingleA4 => single, PrintMode.DuplexA4 => duplex, _ => booklet };
-            string copies = int.TryParse(CopiesBox.Text.Trim(), out int c) && c > 1 ? $"{c} copies" : "1 copy";
+            string unit = $"{mode.Paper()} sheet";
+            int each = SheetsFor(mode);
+            string amount = int.TryParse(CopiesBox.Text.Trim(), out int c) && c > 1
+                ? $"{SheetCounter.Count(each * c, unit)} ({c} copies of {each})"
+                : $"{SheetCounter.Count(each, unit)} · 1 copy";
             string extras = (string.IsNullOrWhiteSpace(PagesBox.Text) ? "" : $" · pages {PagesBox.Text.Trim()}")
                           + (GreyBox.IsChecked == true ? " · greyscale" : "")
                           + (ActualSizeBox.IsChecked == true ? " · actual size" : "");
-            Summary.Text = $"{what}  →  {_selected.DisplayName()} on {printer}\n{sheets} · {copies}{extras}";
+            Summary.Text = $"{what}  →  {mode.DisplayName()} on {printer}\n{amount}{extras}";
         }
 
-        Title = _files.Count == 1 ? $"PDF Print – {_files[0].Name}" : "PDF Print";
+        string? note = NoteAboutPrinter();
+        PrinterNote.Text = note;
+        PrinterNote.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
 
-        static string Sheets(int n, string unit = "sheet") => n == 1 ? $"1 {unit}" : $"{n} {unit}s";
+        Title = _files.Count == 1 ? $"{App.AppName} – {_files[0].Name}" : App.AppName;
+    }
+
+    private (Button Button, TextBlock Info, PrintMode Mode, string Idle)[] Layouts() =>
+    [
+        (SingleButton, SingleInfo, PrintMode.SingleA4, "One page per sheet"),
+        (DuplexButton, DuplexInfo, PrintMode.DuplexA4, "Flip on long edge"),
+        (BookletButton, BookletInfo, PrintMode.BookletA3, "Folds to A4"),
+        (BookletA4Button, BookletA4Info, PrintMode.BookletA4, "Folds to A5"),
+    ];
+
+    /// <summary>Says when the usual layout had to give way, or when the printer didn't confirm the chosen one.</summary>
+    private string? NoteAboutPrinter()
+    {
+        if (_printer is not { IsValid: true } printer)
+            return null;
+        if (_selected != _wanted)
+        {
+            string instead = _selected is { } mode ? $"{mode.DisplayName()} is selected instead." : "Choose another layout.";
+            return $"{_wanted.DisplayName()} isn't available on this printer. {instead}";
+        }
+        return printer.Check(_wanted).Detail;
+    }
+
+    /// <summary>Asks the selected printer what it can do and picks the layout to match.</summary>
+    private async Task CheckPrinterAsync()
+    {
+        _printer = null;
+        _selected = null;
+        ShowSelection();
+        if (PrinterName is not { } name)
+            return;
+
+        // A network printer that's switched off can keep its driver waiting for a long time.
+        var query = App.QueryPrinter(name);
+        var caps = await Task.WhenAny(query, Task.Delay(PrinterPatience)) == query ? await query : PrinterCapabilities.Unknown(name);
+        if (PrinterName != name)
+            return; // another printer was chosen meanwhile
+
+        _printer = caps;
+        _selected = caps.Nearest(_wanted);
+        ShowSelection();
+    }
+
+    private void ShowSelection()
+    {
+        HighlightSelected();
+        Refresh();
     }
 
     /// <summary>Pages that will print for a file, honouring a valid page range.</summary>
@@ -107,7 +217,7 @@ public partial class MainWindow : Window
 
     private void HighlightSelected()
     {
-        foreach (var (button, mode) in new[] { (SingleButton, PrintMode.SingleA4), (DuplexButton, PrintMode.DuplexA4), (BookletButton, PrintMode.BookletA3) })
+        foreach (var (button, _, mode, _) in Layouts())
         {
             bool on = mode == _selected;
             button.BorderBrush = on ? (System.Windows.Media.Brush)FindResource("Accent") : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xBB, 0xBB, 0xBB));
@@ -118,9 +228,10 @@ public partial class MainWindow : Window
 
     private void Select(PrintMode mode)
     {
-        _selected = mode;
-        HighlightSelected();
-        Refresh();
+        _wanted = mode;
+        if (_printer is not null)
+            _selected = mode;
+        ShowSelection();
     }
 
     private void Options_Changed(object sender, RoutedEventArgs e)
@@ -136,12 +247,13 @@ public partial class MainWindow : Window
     private void Single_Click(object sender, RoutedEventArgs e) => Select(PrintMode.SingleA4);
     private void Duplex_Click(object sender, RoutedEventArgs e) => Select(PrintMode.DuplexA4);
     private void Booklet_Click(object sender, RoutedEventArgs e) => Select(PrintMode.BookletA3);
+    private void BookletA4_Click(object sender, RoutedEventArgs e) => Select(PrintMode.BookletA4);
 
     private bool _printCooldown;
 
     private async void Print_Click(object sender, RoutedEventArgs e)
     {
-        if (!StartPrint(_selected))
+        if (_selected is not { } mode || !StartPrint(mode))
             return;
 
         // Guard against an accidental double click sending the job twice.
@@ -155,10 +267,9 @@ public partial class MainWindow : Window
     /// <returns>True if jobs were queued.</returns>
     private bool StartPrint(PrintMode mode)
     {
-        if (PrinterBox.SelectedItem is not string printer)
+        if (PrinterName is not { } printer)
         {
-            Warn("Choose a printer first (under More options).");
-            OptionsExpander.IsExpanded = true;
+            Warn("Choose a printer first.");
             return false;
         }
 
@@ -187,24 +298,14 @@ public partial class MainWindow : Window
             }
         }
 
-        var issues = PrinterCapabilities.Query(printer).CheckFor(mode);
-        if (issues.FirstOrDefault(i => i.IsBlocking) is { } blocking)
-        {
-            Warn(blocking.Message);
+        int sheets = files.Sum(f => SheetCounter.Sheets(mode, PagesToPrint(f))) * copies;
+        if (SheetCounter.NeedsConfirmation(sheets) &&
+            !App.Confirm(this, SheetCounter.Question(mode, printer, sheets, files.Count, copies)))
             return false;
-        }
-        bool ignoreWarnings = false;
-        if (issues.Count > 0)
-        {
-            var answer = MessageBox.Show(this, string.Join("\n", issues.Select(i => i.Message)) + "\n\nPrint anyway?",
-                "PDF Print", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (answer != MessageBoxResult.Yes) return false;
-            ignoreWarnings = true;
-        }
 
         foreach (var f in files)
         {
-            App.Queue.Enqueue(new PrintRequest
+            App.Enqueue(new PrintRequest
             {
                 FilePath = f.Path,
                 Mode = mode,
@@ -213,18 +314,35 @@ public partial class MainWindow : Window
                 PageRange = pages,
                 Greyscale = GreyBox.IsChecked == true,
                 ActualSize = ActualSizeBox.IsChecked == true,
-                IgnoreWarnings = ignoreWarnings,
+                OwnerPassword = f.PasswordForJob(),
             });
         }
 
-        App.Settings.LastMode = mode;
+        App.Settings.LastMode = _wanted;
         App.Settings.LastPrinter = printer;
-        App.Settings.Save();
+        App.SaveSettings();
         return true;
     }
 
     private void Warn(string message) =>
-        MessageBox.Show(this, message, "PDF Print", MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBox.Show(this, message, App.AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    // ---- Help -----------------------------------------------------------
+
+    /// <summary>One page that ships next to the program, so it opens without internet.</summary>
+    internal static string InstructionsPath => Path.Combine(AppContext.BaseDirectory, "Instructions.html");
+
+    private void Help_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            App.OpenDocument(InstructionsPath);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException)
+        {
+            Warn($"Couldn't open the instructions ({InstructionsPath}): {ex.Message}");
+        }
+    }
 
     // ---- File list ------------------------------------------------------
 
@@ -242,13 +360,41 @@ public partial class MainWindow : Window
 
     private void Remove_Click(object sender, RoutedEventArgs e) => RemoveSelected();
 
-    private void Clear_Click(object sender, RoutedEventArgs e) => _files.Clear();
+    private void Clear_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var f in _files)
+            f.Forget();
+        _files.Clear();
+    }
+
+    private void View_Click(object sender, RoutedEventArgs e) => ViewSelected();
+
+    private void FileList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Only on a file, not on the empty part of the list or its scroll bar.
+        if (e.ChangedButton == MouseButton.Left && e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(FileList, source) is ListBoxItem)
+            ViewSelected();
+    }
+
+    private void ViewSelected()
+    {
+        if (FileList.SelectedItem is FileEntry { CanView: true } f)
+            App.Current.ShowViewer(f.Path);
+    }
+
+    private void Password_Click(object sender, RoutedEventArgs e)
+    {
+        if (FileList.SelectedItem is FileEntry { PrintBlocked: true } f)
+            new PasswordWindow(f) { Owner = this }.ShowDialog();
+    }
 
     private void RemoveSelected()
     {
         if (FileList.SelectedItem is FileEntry f)
         {
             int index = FileList.SelectedIndex;
+            f.Forget();
             _files.Remove(f);
             if (_files.Count > 0)
                 FileList.SelectedIndex = Math.Min(index, _files.Count - 1);
@@ -267,11 +413,11 @@ public partial class MainWindow : Window
 
     private void PrinterBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (PrinterBox.SelectedItem is string p && IsLoaded)
+        if (PrinterName is { } name && IsLoaded)
         {
-            App.Settings.LastPrinter = p;
-            App.Settings.Save();
-            Refresh();
+            App.Settings.LastPrinter = name;
+            App.SaveSettings();
+            _ = CheckPrinterAsync();
         }
     }
 

@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Builds PDF Print and installs it for the current user.
+    Builds PDF View/Print and installs it for the current user.
 
 .DESCRIPTION
     1. Builds PdfPrintShell.dll (Windows 11 context menu handler) and publishes the app.
     2. Copies everything to %LOCALAPPDATA%\Programs\PdfPrint and adds a Start menu shortcut.
-    3. Registers a signed *sparse package* so "PDF Print" appears on the Windows 11 top-level
+    3. Registers a signed *sparse package* so "PDF View/Print" appears on the Windows 11 top-level
        right-click menu for PDFs. The first time, a self-signed certificate is created and
        trusted, which needs ONE admin (UAC) prompt. Later installs reuse it.
     4. Registers the "Open with" entry (HKCU). If the package step fails or -Classic is given, the
@@ -34,7 +34,7 @@ function Write-Step([string] $text) { Write-Host "==> $text" -ForegroundColor Cy
 # ---- 0. Preconditions ------------------------------------------------------------------------
 
 $running = Get-Process -Name PdfPrint -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$InstallDir*" }
-if ($running) { throw "PDF Print is running from $InstallDir. Close it and try again." }
+if ($running) { throw "PDF View/Print is running from $InstallDir. Close it and try again." }
 
 # ---- 1. Build --------------------------------------------------------------------------------
 
@@ -59,6 +59,13 @@ Write-Step "Installing to $InstallDir"
 $existing = Get-AppxPackage -Name $packageName -ErrorAction SilentlyContinue
 if ($existing) { $existing | Remove-AppxPackage }
 
+# A copy from the setup file is listed in Windows Settings; let its own uninstaller take it off.
+$uninstaller = Join-Path $InstallDir 'unins000.exe'
+if (Test-Path $uninstaller) {
+    Start-Process $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+    for ($i = 0; $i -lt 60 -and (Test-Path $uninstaller); $i++) { Start-Sleep -Milliseconds 500 }
+}
+
 New-Item -ItemType Directory -Force $InstallDir | Out-Null
 # Explorer may still have the old handler loaded; a loaded DLL can be renamed but not deleted.
 Get-ChildItem $InstallDir -Filter 'PdfPrintShell.dll*' -ErrorAction SilentlyContinue | ForEach-Object {
@@ -71,13 +78,19 @@ if ($shellDll) { Copy-Item -Force $shellDll $InstallDir }
 
 $exe = Join-Path $InstallDir 'PdfPrint.exe'
 
-$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\PDF Print.lnk'
+$programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+# Shortcuts from before the name changed.
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $programs 'PDF Print.lnk'), (Join-Path $programs 'PDF Print instructions.lnk')
+$startMenu = Join-Path $programs 'PDF View and Print.lnk'
 $shell = New-Object -ComObject WScript.Shell
 $lnk = $shell.CreateShortcut($startMenu)
 $lnk.TargetPath = $exe
 $lnk.WorkingDirectory = $InstallDir
 $lnk.IconLocation = "$exe,0"
-$lnk.Description = 'Print PDFs single-sided, double-sided or as an A3 booklet'
+$lnk.Description = 'View PDFs, and print them single-sided, double-sided or as a booklet'
+$lnk.Save()
+$lnk = $shell.CreateShortcut((Join-Path $programs 'PDF View and Print instructions.lnk'))
+$lnk.TargetPath = Join-Path $InstallDir 'Instructions.html'
 $lnk.Save()
 
 # ---- 3. Sparse package -----------------------------------------------------------------------
@@ -157,7 +170,7 @@ if ($packaged) { $regArgs += '--no-classic-menu' }
 Start-Process -FilePath $exe -ArgumentList $regArgs -Wait
 
 if ($packaged) {
-    Write-Host 'Done. Right-click a PDF -> PDF Print.' -ForegroundColor Green
+    Write-Host 'Done. Right-click a PDF -> PDF View/Print.' -ForegroundColor Green
 } else {
-    Write-Host 'Done. Right-click a PDF -> Show more options -> PDF Print.' -ForegroundColor Green
+    Write-Host 'Done. Right-click a PDF -> Show more options -> PDF View/Print.' -ForegroundColor Green
 }

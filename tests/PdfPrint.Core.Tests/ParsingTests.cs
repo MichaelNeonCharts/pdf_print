@@ -63,8 +63,18 @@ public class CommandLineTests
     [InlineData("single", PrintMode.SingleA4)]
     [InlineData("duplex", PrintMode.DuplexA4)]
     [InlineData("BOOKLET", PrintMode.BookletA3)]
+    [InlineData("booklet-a3", PrintMode.BookletA3)]
+    [InlineData("booklet-a4", PrintMode.BookletA4)]
     public void Mode_names(string name, PrintMode expected) =>
         Assert.Equal(expected, CommandLineOptions.Parse(["--mode", name, "x.pdf"], @"C:\").Mode);
+
+    [Fact]
+    public void View_opens_the_viewer()
+    {
+        var o = CommandLineOptions.Parse(["--view", "a.pdf", "b.pdf"], @"C:\w");
+        Assert.Equal(CliAction.View, o.Action);
+        Assert.Equal([@"C:\w\a.pdf", @"C:\w\b.pdf"], o.Files);
+    }
 
     [Fact]
     public void Register_flags()
@@ -78,6 +88,7 @@ public class CommandLineTests
     [Theory]
     [InlineData("--mode", "poster", "a.pdf")]
     [InlineData("--mode", "single")]
+    [InlineData("--view")]
     [InlineData("--copies", "0", "a.pdf")]
     [InlineData("--bogus")]
     [InlineData("--printer")]

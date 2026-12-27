@@ -113,6 +113,11 @@ public sealed class JobQueue(AppSettings settings, Dispatcher dispatcher)
                 Log.Error("Unexpected error while printing", ex);
                 Ui(() => { job.State = JobState.Failed; job.Status = $"Unexpected error: {ex.Message}"; });
             }
+            finally
+            {
+                // The job stays in the list after printing; the password shouldn't.
+                job.Request.OwnerPassword?.Clear();
+            }
         }
 
         Ui(() => Idle?.Invoke(this, EventArgs.Empty));

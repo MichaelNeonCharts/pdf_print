@@ -15,6 +15,8 @@ public enum RenderMethod
 public sealed class AppSettings
 {
     public string? LastPrinter { get; set; }
+
+    /// <summary>The layout the user last chose, even if the printer in use at the time couldn't do it.</summary>
     public PrintMode LastMode { get; set; } = PrintMode.DuplexA4;
 
     public RenderMethod RenderMethod { get; set; } = RenderMethod.Vector;

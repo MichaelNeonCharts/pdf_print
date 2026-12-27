@@ -52,6 +52,16 @@ public class LayoutTests
         Assert.Equal(595.28 / 72 * 600, p.Target.Width, 1);
     }
 
+    [Theory]
+    [InlineData(419.53, 595.28, true)]  // A5
+    [InlineData(595.28, 419.53, true)]  // A5 on its side
+    [InlineData(595.28, 841.89, false)] // A4
+    public void Only_pages_up_to_a5_fit_an_a4_booklet_at_full_size(double w, double h, bool fits)
+    {
+        var a4Landscape = new DeviceGeometry(600, 600, 7016, 4961, 100, 100, 6816, 4761);
+        Assert.Equal(fits, PageLayout.FitsSlotAtFullSize(w, h, a4Landscape, 2));
+    }
+
     [Fact]
     public void Small_page_scales_up()
     {

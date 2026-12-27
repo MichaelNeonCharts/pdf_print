@@ -26,9 +26,9 @@
 |------------|---------|---------|---------|
 | `Simplex` | `DMDUP_SIMPLEX` | one-sided | M1 single-sided A4 |
 | `Vertical` | `DMDUP_VERTICAL` | flip on **long edge** | M2 A4 portrait duplex |
-| `Horizontal` | `DMDUP_HORIZONTAL` | flip on **short edge** | M3 A3 landscape booklet |
+| `Horizontal` | `DMDUP_HORIZONTAL` | flip on **short edge** | M3 A3 and M4 A4 landscape booklets |
 
-Some drivers interpret these relative to the **portrait** orientation even when `Landscape = true`. If the back of a booklet sheet comes out upside down on the OKI, the fix lives in **one place** (`PrintSettingsFactory`): swap to `Vertical` for landscape, or rotate back sides 180° in the imposed PDF. The setting `"BookletFlipBackSides": true` in `%APPDATA%\PdfPrint\settings.json` is the escape hatch: it turns booklet back sides 180°. **Verify with test 3 in the requirements manual test plan before release.**
+Some drivers interpret these relative to the **portrait** orientation even when `Landscape = true`. If the back of a booklet sheet comes out upside down on the OKI, the fix lives in **one place** (`PrintSettingsFactory`): swap to `Vertical` for landscape, or rotate back sides 180° in the imposed PDF. The setting `"BookletFlipBackSides": true` in `%APPDATA%\PdfPrint\settings.json` is the escape hatch: it turns the back sides of both booklets 180°. **Verify with tests 3 and 7 in the requirements manual test plan before release.**
 
 ## Paper selection
 
@@ -37,4 +37,11 @@ Some drivers interpret these relative to the **portrait** orientation even when 
 
 ## Other similar printers
 
-Anything whose driver reports `CanDuplex` and an A3 `PaperSize` should work (e.g. OKI C824/C834/C844, other A3 office MFPs). R7 warns when these are missing.
+Anything whose driver reports `CanDuplex` and an A3 `PaperSize` should work (e.g. OKI C824/C834/C844, other A3 office MFPs). Layouts that need something the driver doesn't report are greyed out (R7).
+
+## What the driver is asked
+
+- `DC_PAPERS`/`DC_PAPERNAMES` (through `PrinterSettings.PaperSizes`): is A3 or A4 in the list? An empty list means "didn't say".
+- `DC_DUPLEX`: 1 yes, 0 no, −1 didn't say. `PrinterSettings.CanDuplex` turns −1 into "no", so `PrinterNative` asks again.
+- The port: `PORTPROMPT:` or `FILE:` means the "printer" saves a file.
+- Many drivers answer "no" to duplex until the duplex unit is ticked under *Printer properties → Device options*. Some A4 printers list A3 because they can shrink it; that can't be told apart.

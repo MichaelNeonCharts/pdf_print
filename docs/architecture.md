@@ -23,10 +23,11 @@ pdf_print/
 │  ├─ PdfPrint.Core/            # no UI dependencies
 │  │  ├─ PrintMode.cs
 │  │  ├─ Cli/                   # CommandLineOptions (parse args)
-│  │  ├─ Imposition/            # BookletImposer (pure ordering), PrintPlanner (→ SheetSides)
+│  │  ├─ Imposition/            # BookletImposer (pure ordering), PrintPlanner (→ SheetSides), SheetCounter (big-job limit)
 │  │  ├─ Layout/                # PageLayout: slots, fit/rotate/centre, hard-margin handling
 │  │  ├─ PageRanges/            # "1-4,7" parser
 │  │  ├─ Pdf/                   # PdfiumNative (P/Invoke), PdfDocument
+│  │  ├─ Reading/               # viewer logic: page positions, columns, vertical text, Page Down stops
 │  │  ├─ Printers/              # PrinterCapabilities, PrinterDiscovery
 │  │  ├─ Printing/              # PdfPrinter (entry point), SheetPrintDocument, PrintSettingsFactory
 │  │  ├─ Settings/              # AppSettings (JSON)
@@ -34,11 +35,15 @@ pdf_print/
 │  └─ PdfPrint.App/             # WPF exe "PdfPrint.exe"
 │     ├─ App.xaml(.cs)          # startup: parse CLI → register / forward / window / direct print
 │     ├─ MainWindow             # file list, drag and drop, mode buttons, options, job list
+│     ├─ ViewerWindow           # shows one PDF; PageCanvas draws the pages
+│     ├─ PasswordWindow         # owner password for print-blocked PDFs
 │     ├─ ProgressWindow         # small pop-up for right-click printing
-│     └─ Services/              # SingleInstance (mutex + pipe), JobQueue (STA worker), ShellRegistration
+│     └─ Services/              # SingleInstance (mutex + pipe), JobQueue (STA worker), DirectPrint (right-click jobs), ShellRegistration
 ├─ tests/PdfPrint.Core.Tests/
+├─ tests/PdfPrint.App.Tests/    # opens real windows on an STA thread; never prints
 ├─ samples/                     # numbered test PDFs for real-printer checks
-└─ scripts/                     # install.ps1 / uninstall.ps1
+├─ installer/                   # PdfPrint.iss, the Inno Setup script
+└─ scripts/                     # install.ps1 / uninstall.ps1 (developers), build-setup.ps1, test-setup.ps1 (CI)
 ```
 
 ## Print pipeline
@@ -59,7 +64,7 @@ SheetPrintDocument : PrintDocument
 Windows spooler → printer
 ```
 
-Booklet imposition happens at render time: each booklet side is one A3-landscape printed page with two source pages drawn into the left and right halves. There's no intermediate PDF.
+Booklet imposition happens at render time: each booklet side is one landscape printed page (A3 or A4) with two source pages drawn into the left and right halves. There's no intermediate PDF.
 
 ### Measured (spike S1, Microsoft Print to PDF, 8-page booklet)
 
@@ -76,10 +81,29 @@ Vector is the default. Bitmap stays available (`"RenderMethod": "Bitmap"` in set
 - Pages are scaled to fit and centred, keeping their aspect ratio. *Actual size* prints at 100%.
 - Landscape pages in a portrait slot are turned 90° anticlockwise (top of the page to the left), as Windows and Acrobat do.
 
+## Viewer
+
+```
+PdfDocument ─► PageCanvas        draws the visible part of each page (RenderPart), off the UI thread
+     │
+     └─► PageAnalyser            one small picture per page, analysed when needed and remembered
+           ├─ ColumnFinder          white gaps → blocks in reading order
+           ├─ SpreadFinder          scan of an open book → one column per side, blank sides left out
+           └─ VerticalTextFinder    character order or look of the page → tiers and lines (beta)
+                 └─► ReadingStops   window size + blocks → list of Page Down positions
+```
+
+- Columns and lines are found in the **picture** of the page, so scans work and no text layer is needed. The PDF's own character order is only used to tell vertical text from horizontal, because a table can look like upright lines.
+- Scans have dirt and dark spines, so specks are dropped first and a book's gutter only has to be much emptier than the text beside it. A page of diagrams can't be told from a landscape table by itself, so it counts as a spread only if the pages around it are.
+- Page Down walks a list of stops and Page Up walks the same list backwards, so they always mirror each other.
+- Only what's in or near the window is rendered, so a large zoom needs no more memory than the window.
+- **Print blocks**: `PdfDocument.CanPrint` is PDFium's permission bit. Opening with the owner password (`PdfPassword`) grants every permission. `PdfPrinter` checks `CanPrint` for each job, so the window can't skip it. `PdfPassword` hides its value from `ToString` and JSON, each job gets its own copy, and the copy is cleared when the job ends.
+
 ## Key components
 
-- **`PrintSettingsFactory`**: the only place that maps mode to paper, orientation and duplex. Duplex: `Vertical` = long edge (A4 duplex), `Horizontal` = short edge (A3 booklet).
-- **`PrinterCapabilities.CheckFor(mode)`**: blocking issues (no A3/A4, printer missing) versus warnings (no duplex). The window asks *Print anyway?*. Right-click printing refuses and says nothing was printed.
+- **`PrintSettingsFactory`**: the only place that maps mode to paper, orientation and duplex. Duplex: `Vertical` = long edge (A4 duplex), `Horizontal` = short edge (both booklets).
+- **`PrinterCapabilities.Check(mode)`**: *yes*, *no* with a reason, or *unsure* with a note, for a layout on a printer. *No* greys the layout out in the window and makes `PdfPrinter` refuse; *unsure* is allowed. `Nearest(mode)` picks the stand-in when the usual layout isn't available. The query runs off the UI thread, because network drivers can be slow.
+- **`SheetCounter`**: sheets of paper per layout, and the limit above which a job needs a second confirmation. The window asks before queueing; `DirectPrint` does the same for right-click and command-line jobs, after gathering files that arrive one process at a time.
 - **`SingleInstance`**: a named mutex plus a named pipe `PdfPrint-{user SID}` (current-user only). Later processes forward their parsed `CommandLineOptions` as JSON and exit, so selecting several files in Explorer gives one queue.
 - **`JobQueue`**: prints jobs one at a time on a dedicated STA thread and updates the UI through the dispatcher. The app exits when no window is open and the queue is idle.
 - **`ShellRegistration`**: HKCU only. See [shell-integration.md](shell-integration.md).
@@ -88,6 +112,8 @@ Vector is the default. Bitmap stays available (`"RenderMethod": "Bitmap"` in set
 
 - Unit tests: booklet ordering invariants, layout geometry, page ranges, CLI parsing.
 - Integration tests (`Category=Integration`) print generated grey-level PDFs through **Microsoft Print to PDF** to a file. They then render the result with PDFium and identify each page by its grey value, which checks page order, blanks, A3/A4 size and rotation. They are skipped silently if that driver is missing.
+- Viewer tests (`PdfPrint.App.Tests`) open real windows with the PDFs in `samples/`, press keys and check the position. Set `PDFPRINT_SCREENSHOTS` to a folder to save pictures of the window.
+- `scripts/test-setup.ps1` installs, starts, upgrades and removes the setup version on the CI machine, including over a copy from `install.ps1`.
 - Real-printer checks are manual: see the test plan in [requirements.md](requirements.md) and the PDFs in `samples/`.
 
 ## Decisions log
@@ -102,3 +128,12 @@ Vector is the default. Bitmap stays available (`"RenderMethod": "Bitmap"` in set
 | D6 | 2026-12-05 | Right-click printing never silently downgrades (e.g. no duplex): it fails with a message instead |
 | D7 | 2026-12-05 | Windows 11 menu via a native C++ IExplorerCommand plus a self-signed sparse package, not a .NET in-process COM server (which would load .NET into Explorer) |
 | D8 | 2026-12-05 | In the window, choosing a layout and printing are separate steps (explicit **Print** button), because one-click printing was too easy to trigger by accident |
+| D9 | 2026-12-27 | The viewer draws with the PDFium we already ship: no new dependency, and the screen matches the print |
+| D10 | 2026-12-27 | A print block is lifted only by the owner password, never bypassed |
+| D11 | 2026-12-27 | Vertical text starts with whole lines fitted to the window. If only part of a line fits, every line needs its own trip down (56 presses for a 28-line page), so that only happens when the user zooms in |
+| D12 | 2026-12-27 | Replaced *Print anyway?* with greyed-out layouts. A driver that doesn't answer blocks nothing, and one that wrongly says "no duplex" is fixed in the printer's properties |
+| D13 | 2026-12-27 | The limit for the second confirmation (4 sheets) is a constant, not a setting |
+| D14 | 2026-12-27 | MIT licence. Notices for PDFium and .NET are copied from the packages into `THIRD-PARTY-NOTICES.txt` and shipped with the app |
+| D15 | 2026-12-27 | Setup file made with Inno Setup 6 (free, permissive licence, already on the GitHub runner). Not signed, so it uses the classic right-click menu instead of asking people to trust our certificate |
+| D16 | 2026-12-27 | Renamed to "PDF View/Print" for users only. Internal names stay `PdfPrint`, so an upgrade replaces the old program, menu and package instead of adding a second one |
+| D17 | 2026-12-27 | Instructions ship as one HTML file with the pictures inside: it opens on any Windows PC, without internet or a PDF reader |

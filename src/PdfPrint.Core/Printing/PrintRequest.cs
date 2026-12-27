@@ -1,3 +1,5 @@
+using PdfPrint.Core.Pdf;
+
 namespace PdfPrint.Core.Printing;
 
 public sealed record PrintRequest
@@ -15,8 +17,11 @@ public sealed record PrintRequest
     /// <summary>Print at 100% instead of scaling each page to fit.</summary>
     public bool ActualSize { get; init; }
 
-    /// <summary>Carry on past non-blocking capability issues (e.g. no duplex).</summary>
-    public bool IgnoreWarnings { get; init; }
+    /// <summary>
+    /// The owner password, for a PDF whose author blocked printing. Kept in memory only: never logged,
+    /// saved or passed on the command line.
+    /// </summary>
+    public PdfPassword? OwnerPassword { get; init; }
 
     /// <summary>Spool to this file instead of the device (used with "Microsoft Print to PDF" in tests).</summary>
     public string? OutputFile { get; init; }

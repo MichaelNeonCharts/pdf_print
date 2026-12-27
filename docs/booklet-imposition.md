@@ -1,4 +1,6 @@
-# Booklet imposition (A4 booklet on A3)
+# Booklet imposition (A4 booklet on A3, A5 booklet on A4)
+
+Everything below describes A3 sheets. The A4 booklet (`PrintMode.BookletA4`) uses the same page order, short-edge flip and code; only the paper differs: A4 landscape (297 × 210 mm) with two A5 slots (148.5 × 210 mm). A4 pages are scaled to about 70% to fit.
 
 ## Physical layout
 
@@ -64,7 +66,8 @@ The print job has `2S` printed sides in the order: sheet 0 front, sheet 0 back, 
 
 - Ordering for n = 1, 2, 3, 4, 5, 8, 9, 16, 17, 100: every source page appears exactly once, and blanks = N − n.
 - For every sheet, front-left + front-right = N + 1 and back-left + back-right = N + 1 (counting blanks by their padded number).
-- Integration: printing a 5-page booklet to Microsoft Print to PDF gives `N / 2` = 4 pages of 1190.55 × 841.89 pt with the expected page or blank in each half.
+- Turning a sheet on its short edge puts the back's left half behind the front's right half, so back-left = front-right + 1 and back-right = front-left − 1.
+- Integration: printing a 5-page booklet to Microsoft Print to PDF gives `N / 2` = 4 pages of 1190.55 × 841.89 pt (841.89 × 595.28 pt on A4) with the expected page or blank in each half.
 
 ## Future (not in scope yet)
 

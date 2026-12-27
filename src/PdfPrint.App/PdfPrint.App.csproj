@@ -5,12 +5,24 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>PdfPrint</AssemblyName>
     <RootNamespace>PdfPrint.App</RootNamespace>
+    <AssemblyTitle>PDF View/Print</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>PdfPrint.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="PdfPrint.ico" />
+  </ItemGroup>
+
+  <!-- The instructions and licences have to travel with the app: build, publish and install.ps1 all take these along. -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\docs\instructions.html" Link="Instructions.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PdfPrint.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -24,7 +24,7 @@ Core:
 App:
 - [x] CLI (`--mode`, `--printer`, `--copies`, `--pages`, `--grey`, `--actual-size`, `--register`, `--unregister`)
 - [x] Single instance plus named-pipe forwarding
-- [x] Main window: file list, thumbnail, three mode buttons with sheet counts, more options, job list
+- [x] Main window: file list, thumbnail, mode buttons with sheet counts, more options, job list
 - [x] Browse and drag and drop
 - [x] Direct-print pop-up for right-click
 - [x] `--register`/`--unregister`: cascading context menu plus *Open with* entry
@@ -41,8 +41,26 @@ Exit criteria: all six manual tests in [requirements.md](requirements.md) pass o
 - [ ] Trim install size (139 MB self-contained; consider framework-dependent or trimming)
 - [ ] Per-mode tray selection in the UI (exists in settings.json already)
 - [x] Windows 11 top-level context menu (IExplorerCommand plus sparse package)
-- [ ] Installer or MSIX
+- [x] Shown as "PDF View/Print", with *View* first in the right-click menu
+- [x] One page of instructions, behind **Help** and in the Start menu
+- [x] Setup file (Inno Setup, not signed)
+- [ ] Sign the setup file, and then offer the Windows 11 menu in it
 - [ ] Send To shortcuts
+
+## Phase 2b: Viewer
+
+- [x] Viewer window: open, scroll, page number, zoom, back to print
+- [x] View print-blocked PDFs; print them with the owner password only
+- [x] Column reading with Page Down
+- [x] Vertical Japanese with Page Down (beta)
+- [ ] Try column and vertical reading on real documents and tune the limits in `ColumnFinder` and `VerticalTextFinder`
+
+## Phase 2c: Printing
+
+- [x] Second confirmation above 4 sheets, for every way of printing
+- [x] A4 booklet (folds to A5)
+- [x] Grey out layouts the selected printer can't do
+- [ ] Check the A4 booklet and the printer check on the OKI (**manual test print needed**)
 
 ## Phase 3: Edge
 
