@@ -16,13 +16,3 @@ jobs:
       - run: dotnet build -c Release
       # Integration tests need "Microsoft Print to PDF"; they skip themselves if it's missing.
       - run: dotnet test -c Release --no-build --logger "console;verbosity=normal"
-        env:
-          PDFPRINT_SCREENSHOTS: ${{ runner.temp }}\shots
-      - if: always()
-        shell: pwsh
-        run: |
-          Get-ChildItem $env:RUNNER_TEMP/shots -Filter *.png | Where-Object Name -match '^(1|2-columns-0[0-7]|3-vertical-0|4|5|6)' | ForEach-Object {
-            Write-Host "SHOT $($_.Name)"
-            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
-            for ($i = 0; $i -lt $b.Length; $i += 8000) { Write-Host "B64 $($b.Substring($i, [Math]::Min(8000, $b.Length - $i)))" }
-          }

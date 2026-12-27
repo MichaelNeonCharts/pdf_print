@@ -204,7 +204,7 @@ public class ViewerTests(UiThread ui)
         await Press(viewer, Key.PageDown);
         Assert.Equal((place.Page, place.Stop + 1), viewer.Position);
 
-        viewer.Width = 900;
+        viewer.Width = 800;
         await Ready(viewer);
         Assert.Equal(1, viewer.Position.Page);
         Assert.InRange(viewer.Canvas.ActualWidth / viewer.Canvas.Scale, 150, 180);
