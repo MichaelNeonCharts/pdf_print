@@ -27,7 +27,7 @@ if (Test-Path $source) { Remove-Item -Recurse -Force $source }
 dotnet publish (Join-Path $repo 'src\PdfPrint.App\PdfPrint.App.csproj') -c Release -r win-x64 --self-contained true -o $source --nologo -v quiet | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 
-foreach ($file in 'PdfPrint.exe', 'pdfium.dll', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt') {
+foreach ($file in 'PdfPrint.exe', 'pdfium.dll', 'Instructions.html', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt') {
     if (-not (Test-Path (Join-Path $source $file))) { throw "$file is missing from the published app." }
 }
 

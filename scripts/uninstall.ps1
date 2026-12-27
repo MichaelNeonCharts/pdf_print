@@ -22,6 +22,7 @@ if (Test-Path $exe) {
 }
 
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\PDF Print.lnk')
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\PDF Print instructions.lnk')
 
 if (Test-Path $InstallDir) {
     Remove-Item -Recurse -Force $InstallDir -ErrorAction SilentlyContinue

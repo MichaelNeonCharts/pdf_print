@@ -29,7 +29,7 @@ public class PrintWindowTests(UiThread ui)
         await UiThread.Settle();
     }
 
-    private static void Press(Button button)
+    private static void Press(ButtonBase button)
     {
         Assert.True(button.IsEnabled, $"{button.Name} is enabled");
         button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
@@ -174,6 +174,56 @@ public class PrintWindowTests(UiThread ui)
         Assert.Contains("18 A4 sheets (3 copies of 6)", main.Summary.Text);
         Assert.Empty(UiThread.Printed);
         main.Close();
+    });
+
+    [Fact]
+    public Task Help_opens_the_page_that_ships_with_the_app() => ui.Run(async () =>
+    {
+        var main = await Open();
+        Press(main.HelpButton);
+        string page = System.IO.File.ReadAllText(Assert.Single(UiThread.Opened));
+        Assert.Contains("PDF Print", page);
+        Assert.DoesNotContain("src=\"http", page); // nothing to fetch, so it works offline
+        main.Close();
+    });
+
+    /// <summary>docs/instructions.md is the text; docs/instructions.html is made from it and shipped.</summary>
+    [Fact]
+    public void Both_copies_of_the_instructions_say_the_same()
+    {
+        string Words(string s) => string.Concat(System.Net.WebUtility.HtmlDecode(s).Where(char.IsLetterOrDigit));
+        string html = System.IO.File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "Instructions.html"));
+        html = Words(System.Text.RegularExpressions.Regex.Replace(html[html.IndexOf("<body", StringComparison.Ordinal)..], "<[^>]+>", ""));
+        foreach (string line in System.IO.File.ReadLines(System.IO.Path.Combine(AppContext.BaseDirectory, "instructions.md")).Where(l => !l.StartsWith("![")))
+        {
+            string text = Words(System.Text.RegularExpressions.Regex.Replace(line, @"^\s*\d+\. ", ""));
+            Assert.True(html.Contains(text), $"Instructions.html lacks: {line}. Run scripts/make-instructions.py.");
+        }
+    }
+
+    [Fact]
+    public Task Pictures_for_the_instructions() => ui.Run(async () =>
+    {
+        App.ListPrinters = () => ["Office printer"];
+        App.DefaultPrinter = () => "Office printer";
+        App.QueryPrinter = _ => Task.FromResult(UiThread.Fake(UiThread.Office));
+        var main = await Open(ThreePages);
+        main.Width = 760;
+        main.Height = 600;
+        await UiThread.Settle();
+        UiThread.Picture(main, "8-help-print");
+        main.Close();
+
+        var viewer = new ViewerWindow(UiThread.Sample(ThreePages), _ => { }) { Width = 860, Height = 560, ShowActivated = false };
+        viewer.Show();
+        Assert.True(await viewer.LoadAsync());
+        viewer.ColumnsButton.IsChecked = true;
+        Press(viewer.ColumnsButton);
+        await UiThread.Settle();
+        await viewer.Navigation;
+        await UiThread.Until(() => viewer.Navigation.IsCompleted && viewer.Canvas.IsUpToDate, "the page is drawn");
+        UiThread.Picture(viewer, "8-help-columns");
+        viewer.Close();
     });
 
     [Fact]

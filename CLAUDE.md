@@ -20,6 +20,7 @@ dotnet test                                    # run all tests (incl. Microsoft 
 dotnet test --filter "Category!=Integration"   # unit tests only
 dotnet run --project src/PdfPrint.App -- <args>
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # publish + install + register (HKCU)
+powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1   # setup file for other people (needs Inno Setup 6)
 ```
 
 The installed copy in `%LOCALAPPDATA%\Programs\PdfPrint` must be closed before reinstalling. The repo has its own `nuget.config` because the machine's global NuGet config has no sources.
@@ -33,6 +34,7 @@ The installed copy in `%LOCALAPPDATA%\Programs\PdfPrint` must be closed before r
 - **No admin rights**: shell registration writes only to `HKCU`. Never require elevation.
 - **Never print to a real printer during automated tests.** Tests print to `Microsoft Print to PDF` with `PrintRequest.OutputFile` set, then check pages by grey level. Real-printer checks are manual (see the test plan in requirements and `samples/`).
 - **App tests use made-up printers** (`UiThread.Reset`). Anything new that prints, asks a printer or saves settings goes through the `App` hooks it replaces.
+- **The setup file never touches certificates** and never needs admin. The signed Windows 11 menu package belongs to `install.ps1` only.
 - **PDFium is not thread-safe**: every native call goes through `PdfDocument`, which locks `PdfiumNative.Sync`.
 - **Don't change page settings per page** in `SheetPrintDocument`; many drivers restart duplex pairing when the DEVMODE changes mid-job.
 - **Spelling**: UK English in UI text and docs (colour, organise).

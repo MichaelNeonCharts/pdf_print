@@ -30,9 +30,19 @@ Select a PDF in the window and press **View**, or double-click it. It opens in i
 
 ## Status
 
-**v0.1**: all four modes, right-click menu, window with browse and drag and drop, command line. Still waiting on the first real test prints on the OKI (see [docs/roadmap.md](docs/roadmap.md)).
+**v0.2**: viewer, all four modes, right-click menu, setup file, window with browse and drag and drop, command line. Still waiting on the first real test prints on the OKI (see [docs/roadmap.md](docs/roadmap.md)).
 
-## Install (current user, no admin)
+## Install with the setup file
+
+`PdfPrintSetup-<version>.exe` installs for the current user. It needs no admin rights and no developer tools, and Windows Settings can uninstall it. It also replaces a copy installed by the script below.
+
+- **Right-click menu:** it's under *Show more options*. The setup file isn't signed, and it never adds a certificate to the PC, so it can't use the main Windows 11 menu.
+- **Windows warning:** because it isn't signed, Windows may say *Windows protected your PC*. Choose *More info*, then *Run anyway*. PCs with Smart App Control switched on may refuse it altogether.
+- **Settings and logs** stay after uninstalling, in `%APPDATA%\PdfPrint` and `%LOCALAPPDATA%\PdfPrint`.
+
+To build it, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run `scripts\build-setup.ps1`; the file goes to `artifacts\`. The GitHub checks build it too, then install, start, upgrade and remove it on a clean Windows machine. It's kept for 7 days on the page of each run, under *Artifacts*.
+
+## Install from the source (developers)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1     # build, install, register right-click menu

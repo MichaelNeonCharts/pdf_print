@@ -21,6 +21,7 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\PdfPrint'
 $exe = Join-Path $dir 'PdfPrint.exe'
 $link = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\PDF Print.lnk'
+$guide = Join-Path (Split-Path $link) 'PDF Print instructions.lnk'
 $menu = 'HKCU:\Software\Classes\SystemFileAssociations\.pdf\shell\PdfPrint'
 $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8D5B1F0A-3C7E-4E52-9B0D-6A4C2F7E91D3}_is1'
 [xml] $props = Get-Content (Join-Path $repo 'Directory.Build.props')
@@ -43,7 +44,8 @@ function Install([string] $name) {
     Check (Test-Path $exe) 'the program is there'
     Check ((Get-Item $exe).VersionInfo.LegalCopyright -like '*2026 Michael Reeves*') 'its details carry the copyright'
     Check ((Test-Path "$dir\LICENSE.txt") -and (Test-Path "$dir\THIRD-PARTY-NOTICES.txt")) 'the licence and notices are there'
-    Check (Test-Path $link) 'the Start menu has it'
+    Check (Test-Path "$dir\Instructions.html") 'so are the instructions'
+    Check ((Test-Path $link) -and (Test-Path $guide)) 'the Start menu has both'
     Check ((Get-ItemProperty $entry).DisplayVersion -eq $version) "Windows Settings lists version $version"
     Check (-not (Test-Path $entry.Replace('HKCU:', 'HKLM:'))) 'nothing was installed for all users'
     Check ((Get-ChildItem "$menu\shell").Count -eq 5) 'the right-click menu has its 5 items'
@@ -66,7 +68,7 @@ function Uninstall([string] $name) {
     for ($i = 0; $i -lt 60 -and (Test-Path $dir); $i++) { Start-Sleep -Milliseconds 500 }
     if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 20 | Out-Host }
     Check (-not (Test-Path $dir)) 'the program folder is gone'
-    Check (-not (Test-Path $link)) 'the Start menu entry is gone'
+    Check (-not ((Test-Path $link) -or (Test-Path $guide))) 'the Start menu entries are gone'
     Check (-not (Test-Path $menu)) 'the right-click menu is gone'
     Check (-not (Test-Path $entry)) 'Windows Settings no longer lists it'
 }
@@ -107,4 +109,17 @@ Check (-not (Test-Path $entry)) 'and Windows Settings has no stale entry'
 
 Install '7-and-back'
 Uninstall '8-uninstall'
+Write-Host '== 9-an ordinary user, who is not an admin'
+$name = 'pdfprinttest'
+$secret = ConvertTo-SecureString ([guid]::NewGuid().ToString('N') + 'aA1!') -AsPlainText -Force
+New-LocalUser $name -Password $secret | Out-Null
+Add-LocalGroupMember -Group 'Users' -Member $name -ErrorAction SilentlyContinue
+Check (-not (Get-LocalGroupMember 'Administrators' | Where-Object Name -like "*\$name")) 'the test user is no admin'
+$shared = Join-Path $env:PUBLIC 'PdfPrintSetup.exe'
+Copy-Item $Setup $shared
+$p = Start-Process $shared -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru `
+    -Credential (New-Object pscredential $name, $secret) -LoadUserProfile -WorkingDirectory $env:PUBLIC
+Check ($p.ExitCode -eq 0) "setup finished (exit code $($p.ExitCode))"
+Check (Test-Path "$env:SystemDrive\Users\$name\AppData\Local\Programs\PdfPrint\PdfPrint.exe") 'the program is in that user''s own folder'
+
 Write-Host 'All setup checks passed.' -ForegroundColor Green

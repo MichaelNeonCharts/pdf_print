@@ -46,10 +46,12 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignorevers
 
 [Icons]
 Name: "{userprograms}\PDF Print"; Filename: "{app}\PdfPrint.exe"; Comment: "View PDFs, and print them single-sided, double-sided or as a booklet"
+Name: "{userprograms}\PDF Print instructions"; Filename: "{app}\Instructions.html"
 
 [Run]
 Filename: "{app}\PdfPrint.exe"; Parameters: "--register --quiet"; StatusMsg: "Adding the right-click menu..."; Flags: runhidden
 Filename: "{app}\PdfPrint.exe"; Description: "Open PDF Print"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Instructions.html"; Description: "Read the instructions"; Flags: postinstall nowait skipifsilent shellexec unchecked
 
 [UninstallRun]
 Filename: "{app}\PdfPrint.exe"; Parameters: "--unregister --quiet"; Flags: runhidden; RunOnceId: "Unregister"

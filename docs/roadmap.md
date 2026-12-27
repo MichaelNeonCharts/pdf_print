@@ -41,7 +41,8 @@ Exit criteria: all six manual tests in [requirements.md](requirements.md) pass o
 - [ ] Trim install size (139 MB self-contained; consider framework-dependent or trimming)
 - [ ] Per-mode tray selection in the UI (exists in settings.json already)
 - [x] Windows 11 top-level context menu (IExplorerCommand plus sparse package)
-- [ ] Installer or MSIX
+- [x] Setup file (Inno Setup, not signed)
+- [ ] Sign the setup file, and then offer the Windows 11 menu in it
 - [ ] Send To shortcuts
 
 ## Phase 2b: Viewer

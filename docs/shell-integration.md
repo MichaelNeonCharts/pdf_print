@@ -31,7 +31,7 @@ HKCU\Software\Classes\SystemFileAssociations\.pdf\shell\PdfPrint
 
 - Written by `PdfPrint.exe --register` and removed by `--unregister`. Call `SHChangeNotify(SHCNE_ASSOCCHANGED)` afterwards.
 - **Multi-select:** Explorer starts one process per file (the limit is 15 files by default). The single-instance pipe merges them into one queue, and `DirectPrint` waits until no more arrive for a second, so that the whole selection is counted and asked about once (R9). So the user sees one window or one progress toast.
-- **Windows 11:** these verbs appear under *Show more options* (or Shift+F10). They're now only used as a fallback (`install.ps1 -Classic`, or if the package step fails).
+- **Windows 11:** these verbs appear under *Show more options* (or Shift+F10). The setup file always uses them, and `install.ps1` does with `-Classic` or if the package step fails.
 
 ### Windows 11 top-level menu (implemented)
 

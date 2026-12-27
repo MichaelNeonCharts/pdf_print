@@ -27,6 +27,8 @@ public partial class App : Application
     internal static Func<string?> DefaultPrinter { get; set; } = PrinterDiscovery.DefaultPrinter;
     internal static Func<string, Task<PrinterCapabilities>> QueryPrinter { get; set; } = name => Task.Run(() => PrinterCapabilities.Query(name));
     internal static Action<PrintRequest> Enqueue { get; set; } = r => Queue.Enqueue(r);
+    internal static Action<string> OpenDocument { get; set; } = path =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
     internal static Action SaveSettings { get; set; } = () => Settings.Save();
 
     /// <summary>Asks a yes-or-no question. "No" is the default, so pressing Enter twice can't print a big job.</summary>

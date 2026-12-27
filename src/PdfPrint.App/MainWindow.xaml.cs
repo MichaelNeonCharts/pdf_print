@@ -327,6 +327,23 @@ public partial class MainWindow : Window
     private void Warn(string message) =>
         MessageBox.Show(this, message, "PDF Print", MessageBoxButton.OK, MessageBoxImage.Warning);
 
+    // ---- Help -----------------------------------------------------------
+
+    /// <summary>One page that ships next to the program, so it opens without internet.</summary>
+    internal static string InstructionsPath => Path.Combine(AppContext.BaseDirectory, "Instructions.html");
+
+    private void Help_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            App.OpenDocument(InstructionsPath);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException)
+        {
+            Warn($"Couldn't open the instructions ({InstructionsPath}): {ex.Message}");
+        }
+    }
+
     // ---- File list ------------------------------------------------------
 
     private void Browse_Click(object sender, RoutedEventArgs e)

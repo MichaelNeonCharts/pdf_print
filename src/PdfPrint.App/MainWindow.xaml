@@ -5,6 +5,9 @@
         Title="PDF Print" Width="820" Height="750" MinWidth="700" MinHeight="660"
         WindowStartupLocation="CenterScreen" AllowDrop="True" FontSize="13"
         DragOver="Window_DragOver" Drop="Window_Drop">
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Help" Executed="Help_Click" />
+    </Window.CommandBindings>
     <Window.Resources>
         <Style x:Key="ModeButton" TargetType="Button">
             <Setter Property="Margin" Value="0,0,10,0" />
@@ -71,7 +74,9 @@
             </Border>
         </Grid>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+        <Button x:Name="HelpButton" Grid.Row="1" Content="Help" Padding="12,4" Margin="0,8,0,0" HorizontalAlignment="Right"
+                Click="Help_Click" ToolTip="Open the instructions (F1)" />
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,8,0,0">
             <Button Content="Browse…" Padding="12,4" Click="Browse_Click" />
             <Button x:Name="ViewButton" Content="View" Padding="12,4" Margin="8,0,0,0" Click="View_Click" IsEnabled="False"
                     ToolTip="Open the selected PDF in its own window. You can also double-click it." />

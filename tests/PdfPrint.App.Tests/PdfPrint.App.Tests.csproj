@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <None Include="..\..\samples\*.pdf" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\instructions.md" Link="instructions.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -86,7 +86,7 @@ PdfPrint.exe --register | --unregister           add/remove Explorer integration
 - **N3** Print quality: text must stay sharp (vector, or at least 600 dpi raster).
 - **N4** Handles encrypted PDFs that allow printing. Shows a clear message when printing is not permitted or the PDF is password-protected.
 - **N5** Settings stored in `%APPDATA%\PdfPrint\settings.json`; logs in `%LOCALAPPDATA%\PdfPrint\logs`.
-- **N6** Distributed as a self-contained single-folder build (later: MSIX or installer).
+- **N6** Distributed as a self-contained build in one setup file: current user only, no admin rights, no certificate, upgrades in place, uninstalls from Windows Settings, and carries the licence and third-party notices.
 
 ## Out of scope (for now)
 

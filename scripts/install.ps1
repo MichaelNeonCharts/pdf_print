@@ -86,6 +86,9 @@ $lnk.WorkingDirectory = $InstallDir
 $lnk.IconLocation = "$exe,0"
 $lnk.Description = 'View PDFs, and print them single-sided, double-sided or as a booklet'
 $lnk.Save()
+$lnk = $shell.CreateShortcut((Join-Path (Split-Path $startMenu) 'PDF Print instructions.lnk'))
+$lnk.TargetPath = Join-Path $InstallDir 'Instructions.html'
+$lnk.Save()
 
 # ---- 3. Sparse package -----------------------------------------------------------------------
 

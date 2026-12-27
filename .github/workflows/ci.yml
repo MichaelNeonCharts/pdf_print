@@ -19,6 +19,16 @@ jobs:
       - run: dotnet build -c Release
       # Integration tests need "Microsoft Print to PDF"; they skip themselves if it's missing.
       - run: dotnet test -c Release --no-build --logger "console;verbosity=normal"
+        env:
+          PDFPRINT_SCREENSHOTS: ${{ runner.temp }}\shots
+      - if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem $env:RUNNER_TEMP/shots -Filter 8-help*.png | ForEach-Object {
+            Write-Host "SHOT $($_.Name)"
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            for ($i = 0; $i -lt $b.Length; $i += 8000) { Write-Host "B64 $($b.Substring($i, [Math]::Min(8000, $b.Length - $i)))" }
+          }
 
   setup:
     runs-on: windows-latest
@@ -34,10 +44,15 @@ jobs:
       - name: Setup log
         if: failure()
         run: Get-ChildItem artifacts\setup-logs | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 60
-      # The setup file, to download from the run's page (needs a GitHub sign-in).
+      # The setup file, to download from the run's page (needs a GitHub sign-in). A full storage
+      # allowance on the account mustn't make the checks fail, so that only gives a warning.
       - uses: actions/upload-artifact@v4
+        id: upload
+        continue-on-error: true
         with:
           name: PdfPrintSetup
           path: artifacts/PdfPrintSetup-*.exe
           retention-days: 7
           compression-level: 0
+      - if: steps.upload.outcome == 'failure'
+        run: echo "::warning::The setup file was built and tested, but GitHub couldn't store it for download."

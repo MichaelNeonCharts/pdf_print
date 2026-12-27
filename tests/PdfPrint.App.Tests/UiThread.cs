@@ -54,6 +54,7 @@ public sealed class UiThread : IDisposable
     /// <summary>What the windows tried to print and ask.</summary>
     internal static readonly List<PrintRequest> Printed = [];
     internal static readonly List<string> Questions = [];
+    internal static readonly List<string> Opened = [];
     internal static bool Answer;
 
     private static void Reset()
@@ -64,6 +65,8 @@ public sealed class UiThread : IDisposable
         App.Settings.LastPrinter = null;
         App.Settings.LastMode = PrintMode.DuplexA4;
         App.SaveSettings = () => { };
+        App.OpenDocument = Opened.Add;
+        Opened.Clear();
         App.Enqueue = Printed.Add;
         App.Confirm = (_, question) => { Questions.Add(question); return Answer; };
         App.ListPrinters = () => [Desk, Label, Letter, Office, Silent];

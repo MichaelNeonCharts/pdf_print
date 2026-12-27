@@ -13,9 +13,10 @@
     <Resource Include="PdfPrint.ico" />
   </ItemGroup>
 
-  <!-- The licences have to travel with the app: build, publish and install.ps1 all take these along. -->
+  <!-- The instructions and licences have to travel with the app: build, publish and install.ps1 all take these along. -->
   <ItemGroup>
     <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\docs\instructions.html" Link="Instructions.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

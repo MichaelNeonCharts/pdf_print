@@ -42,7 +42,8 @@ pdf_print/
 ├─ tests/PdfPrint.Core.Tests/
 ├─ tests/PdfPrint.App.Tests/    # opens real windows on an STA thread; never prints
 ├─ samples/                     # numbered test PDFs for real-printer checks
-└─ scripts/                     # install.ps1 / uninstall.ps1
+├─ installer/                   # PdfPrint.iss, the Inno Setup script
+└─ scripts/                     # install.ps1 / uninstall.ps1 (developers), build-setup.ps1, test-setup.ps1 (CI)
 ```
 
 ## Print pipeline
@@ -112,6 +113,7 @@ PdfDocument ─► PageCanvas        draws the visible part of each page (Render
 - Unit tests: booklet ordering invariants, layout geometry, page ranges, CLI parsing.
 - Integration tests (`Category=Integration`) print generated grey-level PDFs through **Microsoft Print to PDF** to a file. They then render the result with PDFium and identify each page by its grey value, which checks page order, blanks, A3/A4 size and rotation. They are skipped silently if that driver is missing.
 - Viewer tests (`PdfPrint.App.Tests`) open real windows with the PDFs in `samples/`, press keys and check the position. Set `PDFPRINT_SCREENSHOTS` to a folder to save pictures of the window.
+- `scripts/test-setup.ps1` installs, starts, upgrades and removes the setup version on the CI machine, including over a copy from `install.ps1`.
 - Real-printer checks are manual: see the test plan in [requirements.md](requirements.md) and the PDFs in `samples/`.
 
 ## Decisions log
@@ -132,3 +134,4 @@ PdfDocument ─► PageCanvas        draws the visible part of each page (Render
 | D12 | 2026-12-27 | Replaced *Print anyway?* with greyed-out layouts. A driver that doesn't answer blocks nothing, and one that wrongly says "no duplex" is fixed in the printer's properties |
 | D13 | 2026-12-27 | The limit for the second confirmation (4 sheets) is a constant, not a setting |
 | D14 | 2026-12-27 | MIT licence. Notices for PDFium and .NET are copied from the packages into `THIRD-PARTY-NOTICES.txt` and shipped with the app |
+| D15 | 2026-12-27 | Setup file made with Inno Setup 6 (free, permissive licence, already on the GitHub runner). Not signed, so it uses the classic right-click menu instead of asking people to trust our certificate |
