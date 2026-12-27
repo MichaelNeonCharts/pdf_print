@@ -42,7 +42,7 @@ function Certificates {
         Where-Object { $_.Subject -like '*PdfPrint*' }).Count
 }
 
-function Shortcuts { (Get-ChildItem $programs -Filter 'PDF *.lnk' | Sort-Object Name | ForEach-Object BaseName) -join ', ' }
+function Shortcuts { (Get-ChildItem $programs -Filter 'PDF *.lnk' | ForEach-Object BaseName | Sort-Object) -join ', ' }
 function Package { powershell -NoProfile -Command '(Get-AppxPackage -Name PdfPrint).Version' }
 
 function Check-Names {
