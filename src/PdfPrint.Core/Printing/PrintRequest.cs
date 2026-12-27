@@ -17,9 +17,6 @@ public sealed record PrintRequest
     /// <summary>Print at 100% instead of scaling each page to fit.</summary>
     public bool ActualSize { get; init; }
 
-    /// <summary>Carry on past non-blocking capability issues (e.g. no duplex).</summary>
-    public bool IgnoreWarnings { get; init; }
-
     /// <summary>
     /// The owner password, for a PDF whose author blocked printing. Kept in memory only: never logged,
     /// saved or passed on the command line.

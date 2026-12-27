@@ -63,6 +63,8 @@ public class CommandLineTests
     [InlineData("single", PrintMode.SingleA4)]
     [InlineData("duplex", PrintMode.DuplexA4)]
     [InlineData("BOOKLET", PrintMode.BookletA3)]
+    [InlineData("booklet-a3", PrintMode.BookletA3)]
+    [InlineData("booklet-a4", PrintMode.BookletA4)]
     public void Mode_names(string name, PrintMode expected) =>
         Assert.Equal(expected, CommandLineOptions.Parse(["--mode", name, "x.pdf"], @"C:\").Mode);
 

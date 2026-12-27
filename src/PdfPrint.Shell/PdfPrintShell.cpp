@@ -114,6 +114,7 @@ namespace
             Add(L"Single-sided A4", L"--mode single", ECF_DEFAULT);
             Add(L"Double-sided A4", L"--mode duplex", ECF_DEFAULT);
             Add(L"Booklet (A3)", L"--mode booklet", ECF_DEFAULT);
+            Add(L"Booklet (A4)", L"--mode booklet-a4", ECF_DEFAULT);
             Add(L"Open PDF Print…", L"", ECF_SEPARATORBEFORE);
         }
 

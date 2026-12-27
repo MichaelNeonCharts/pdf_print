@@ -16,13 +16,15 @@ public partial class ProgressWindow : Window
     {
         InitializeComponent();
         JobList.ItemsSource = App.Queue.Jobs;
+        if (App.Queue.Jobs.Count == 0)
+            Heading.Text = "Getting ready…";
 
         App.Queue.Idle += OnIdle;
         App.Queue.JobAdded += OnJobAdded;
         _autoClose.Tick += (_, _) =>
         {
             _autoClose.Stop();
-            if (!App.Queue.IsBusy && !AnyFailed())
+            if (!App.Queue.IsBusy && !App.Current.IsPreparing && !AnyFailed())
                 Close();
         };
 
@@ -67,6 +69,15 @@ public partial class ProgressWindow : Window
             Heading.Text = "Done";
             _autoClose.Start();
         }
+    }
+
+    /// <summary>Nothing more is coming: closes the window if there's nothing to show, else lets it finish as usual.</summary>
+    internal void Settle()
+    {
+        if (App.Queue.Jobs.Count == 0)
+            Close();
+        else if (!App.Queue.IsBusy)
+            OnIdle(this, EventArgs.Empty);
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

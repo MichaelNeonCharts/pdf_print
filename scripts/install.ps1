@@ -77,7 +77,7 @@ $lnk = $shell.CreateShortcut($startMenu)
 $lnk.TargetPath = $exe
 $lnk.WorkingDirectory = $InstallDir
 $lnk.IconLocation = "$exe,0"
-$lnk.Description = 'Print PDFs single-sided, double-sided or as an A3 booklet'
+$lnk.Description = 'View PDFs, and print them single-sided, double-sided or as a booklet'
 $lnk.Save()
 
 # ---- 3. Sparse package -----------------------------------------------------------------------

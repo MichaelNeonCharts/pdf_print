@@ -22,7 +22,7 @@ public sealed record CommandLineOptions
 
           PdfPrint.exe [files...]                 Open the window with these files
           PdfPrint.exe --mode <mode> files...     Print straight away
-              <mode>        single | duplex | booklet
+              <mode>        single | duplex | booklet (A3 paper) | booklet-a4
               --printer "<name>"
               --copies N
               --pages "1-4,7"
@@ -49,7 +49,7 @@ public sealed record CommandLineOptions
                 case "--mode" or "-m":
                     var m = Next(ref i, a);
                     if (!PrintModeNames.TryParse(m, out var mode))
-                        throw new ArgumentException($"Unknown mode '{m}'. Use single, duplex or booklet.");
+                        throw new ArgumentException($"Unknown mode '{m}'. Use single, duplex, booklet or booklet-a4.");
                     o = o with { Mode = mode, Action = CliAction.Print };
                     break;
                 case "--printer" or "-p":

@@ -21,7 +21,7 @@ public static class PrintPlanner
         {
             PrintMode.SingleA4 => pages.Select(p => new SheetSide([p], IsBack: false)).ToList(),
             PrintMode.DuplexA4 => pages.Select((p, i) => new SheetSide([p], IsBack: i % 2 == 1)).ToList(),
-            PrintMode.BookletA3 => PlanBooklet(pages),
+            PrintMode.BookletA3 or PrintMode.BookletA4 => PlanBooklet(pages),
             _ => throw new ArgumentOutOfRangeException(nameof(mode)),
         };
     }

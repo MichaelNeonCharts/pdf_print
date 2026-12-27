@@ -93,7 +93,7 @@ internal sealed class SheetPrintDocument : PrintDocument
     private List<(int, Placement)> PlaceSide(SheetSide side, DeviceGeometry geo)
     {
         var slots = PageLayout.Slots(geo, _slotsPerSide);
-        bool turn = side.IsBack && _request.Mode == PrintMode.BookletA3 && _settings.BookletFlipBackSides;
+        bool turn = side.IsBack && _request.Mode.IsBooklet() && _settings.BookletFlipBackSides;
         var result = new List<(int, Placement)>();
 
         for (int i = 0; i < side.Slots.Count; i++)
@@ -101,7 +101,11 @@ internal sealed class SheetPrintDocument : PrintDocument
             if (side.Slots[i] is not { } page)
                 continue;
             var (w, h) = _pdf.PageSize(page);
-            var place = PageLayout.Fit(w, h, slots[i], geo.DpiX, geo.DpiY, _request.ActualSize);
+            // An A4 page at 100% would run over its neighbour on an A4 booklet sheet, so there
+            // "actual size" only applies to pages that fit in half a sheet.
+            bool actual = _request.ActualSize &&
+                          (_request.Mode != PrintMode.BookletA4 || PageLayout.FitsSlotAtFullSize(w, h, geo, _slotsPerSide));
+            var place = PageLayout.Fit(w, h, slots[i], geo.DpiX, geo.DpiY, actual);
             if (turn)
                 place = PageLayout.Rotate180(place, geo.PhysicalWidth, geo.PhysicalHeight);
             result.Add((page, place));

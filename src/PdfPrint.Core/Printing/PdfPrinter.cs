@@ -15,6 +15,10 @@ public static class PdfPrinter
     /// </summary>
     /// <exception cref="PrintException">Anything the user needs to know about, with a readable message.</exception>
     public static PrintResult Print(PrintRequest request, AppSettings settings,
+        IProgress<PrintProgress>? progress = null, CancellationToken cancel = default) =>
+        Print(request, settings, PrinterCapabilities.Query(request.PrinterName), progress, cancel);
+
+    internal static PrintResult Print(PrintRequest request, AppSettings settings, PrinterCapabilities caps,
         IProgress<PrintProgress>? progress = null, CancellationToken cancel = default)
     {
         Log.Info($"Print {request.Mode} '{request.FilePath}' -> '{request.PrinterName}' copies={request.Copies} " +
@@ -23,14 +27,10 @@ public static class PdfPrinter
         if (!File.Exists(request.FilePath))
             throw new PrintException($"Can't find '{request.FilePath}'.");
 
-        var caps = PrinterCapabilities.Query(request.PrinterName);
-        var issues = caps.CheckFor(request.Mode);
-        var blocking = issues.Where(i => i.IsBlocking).ToList();
-        if (blocking.Count > 0)
-            throw new PrintException(blocking[0].Message);
-        var warnings = issues.Select(i => i.Message).ToList();
-        if (warnings.Count > 0 && !request.IgnoreWarnings)
-            throw new PrintException($"{warnings[0]} Nothing was printed. Open PDF Print if you want to print it anyway.");
+        var check = caps.Check(request.Mode);
+        if (check.Support == LayoutSupport.No)
+            throw new PrintException($"{check.Detail} Nothing was printed.");
+        IReadOnlyList<string> warnings = check.Detail is { } note ? [note] : [];
 
         PdfDocument pdf;
         try
@@ -83,7 +83,7 @@ public static class PdfPrinter
 
             cancel.ThrowIfCancellationRequested();
 
-            int sheets = request.Mode == PrintMode.SingleA4 ? sides.Count : (sides.Count + 1) / 2;
+            int sheets = SheetCounter.Sheets(request.Mode, pages.Count);
             Log.Info($"Spooled {sides.Count} sides ({sheets} sheets) for '{request.FilePath}'");
             return new PrintResult(sides.Count, sheets, warnings);
         }

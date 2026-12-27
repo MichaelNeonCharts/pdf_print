@@ -106,18 +106,102 @@ public class PrintToPdfIntegrationTests
     }
 
     [Fact]
-    public void Warns_rather_than_prints_when_duplex_unavailable()
+    public void Refuses_a_layout_the_printer_cannot_do()
     {
-        if (!DriverAvailable) return;
         using var dir = new TempDir();
-        var ex = Assert.Throws<PrintException>(() => PdfPrinter.Print(new PrintRequest
+        string output = Path.Combine(dir.Path, "never.pdf");
+        var request = new PrintRequest
         {
             FilePath = TestPdf.WriteA4(dir.Path, 2),
             Mode = PrintMode.DuplexA4,
             PrinterName = Driver,
-            OutputFile = Path.Combine(dir.Path, "never.pdf"),
-        }, new AppSettings()));
+            OutputFile = output,
+        };
+        var simplexOnly = new PrinterCapabilities { Name = Driver, IsValid = true, CanDuplex = false };
+        var ex = Assert.Throws<PrintException>(() => PdfPrinter.Print(request, new AppSettings(), simplexOnly));
         Assert.Contains("double-sided", ex.Message);
+        Assert.Contains("Nothing was printed", ex.Message);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void The_pdf_driver_is_recognised_as_saving_files()
+    {
+        if (!DriverAvailable) return;
+        var caps = PrinterCapabilities.Query(Driver);
+        Assert.True(caps.IsValid);
+        Assert.True(caps.KnowsPaper);
+        Assert.NotNull(caps.A4);
+        Assert.NotNull(caps.A3);
+        Assert.True(caps.SavesToFile);
+        Assert.Equal(LayoutSupport.Yes, caps.Check(PrintMode.SingleA4).Support);
+        Assert.Equal(LayoutSupport.Unsure, caps.Check(PrintMode.BookletA4).Support);
+    }
+
+    [Theory]
+    [MemberData(nameof(Methods))]
+    public void A4_booklet_is_ordered_padded_and_on_a4(RenderMethod method)
+    {
+        if (!DriverAvailable) return;
+        using var dir = new TempDir();
+        var output = PrintTo(dir, TestPdf.WriteA4(dir.Path, 5), PrintMode.BookletA4, method);
+        AssertBooklet(output, 841.89, 595.28);
+    }
+
+    [Theory]
+    [InlineData(PrintMode.BookletA3, 1190.55, 841.89)]
+    [InlineData(PrintMode.BookletA4, 841.89, 595.28)]
+    public void A_driver_that_lists_no_paper_still_gets_the_right_size(PrintMode mode, double width, double height)
+    {
+        if (!DriverAvailable) return;
+        using var dir = new TempDir();
+        string output = Path.Combine(dir.Path, "unknown.pdf");
+        PdfPrinter.Print(new PrintRequest
+        {
+            FilePath = TestPdf.WriteA4(dir.Path, 5),
+            Mode = mode,
+            PrinterName = Driver,
+            OutputFile = output,
+        }, new AppSettings(), PrinterCapabilities.Unknown(Driver));
+        AssertBooklet(output, width, height);
+    }
+
+    [Fact]
+    public void Actual_size_never_lets_pages_overlap_in_an_a4_booklet()
+    {
+        if (!DriverAvailable) return;
+        using var dir = new TempDir();
+        string output = Path.Combine(dir.Path, "actual.pdf");
+        PdfPrinter.Print(new PrintRequest
+        {
+            FilePath = TestPdf.WriteA4(dir.Path, 5),
+            Mode = PrintMode.BookletA4,
+            PrinterName = Driver,
+            ActualSize = true,
+            OutputFile = output,
+        }, new AppSettings());
+        AssertBooklet(output, 841.89, 595.28);
+    }
+
+    /// <summary>A five-page booklet: 2 landscape sheets, 4 sides. See docs/booklet-imposition.md.</summary>
+    private static void AssertBooklet(string output, double width, double height)
+    {
+        using var result = PdfDocument.Open(output);
+        Assert.Equal(4, result.PageCount);
+        int?[][] expected = [[null, 1], [2, null], [null, 3], [4, 5]];
+        for (int side = 0; side < 4; side++)
+        {
+            var (w, h) = result.PageSize(side);
+            Assert.Equal(width, w, 2.0);
+            Assert.Equal(height, h, 2.0);
+            var img = result.RenderThumbnail(side, 600, 600);
+            for (int half = 0; half < 2; half++)
+            {
+                // Near both edges of the half as well as its middle, so an overlap would show.
+                foreach (double x in new[] { 0.06, 0.25, 0.44 })
+                    AssertPage(expected[side][half], Sample(img, half * 0.5 + x, 0.5), $"side {side + 1}, half {half + 1}, at {x}");
+            }
+        }
     }
 
     private static string PrintTo(TempDir dir, string source, PrintMode mode, RenderMethod method, string? pages = null)
@@ -129,7 +213,6 @@ public class PrintToPdfIntegrationTests
             Mode = mode,
             PrinterName = Driver,
             PageRange = pages,
-            IgnoreWarnings = true, // the PDF driver can't duplex
             OutputFile = output,
         }, new AppSettings { RenderMethod = method, BitmapDpi = 150 });
 

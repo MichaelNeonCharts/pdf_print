@@ -23,7 +23,7 @@ pdf_print/
 │  ├─ PdfPrint.Core/            # no UI dependencies
 │  │  ├─ PrintMode.cs
 │  │  ├─ Cli/                   # CommandLineOptions (parse args)
-│  │  ├─ Imposition/            # BookletImposer (pure ordering), PrintPlanner (→ SheetSides)
+│  │  ├─ Imposition/            # BookletImposer (pure ordering), PrintPlanner (→ SheetSides), SheetCounter (big-job limit)
 │  │  ├─ Layout/                # PageLayout: slots, fit/rotate/centre, hard-margin handling
 │  │  ├─ PageRanges/            # "1-4,7" parser
 │  │  ├─ Pdf/                   # PdfiumNative (P/Invoke), PdfDocument
@@ -38,7 +38,7 @@ pdf_print/
 │     ├─ ViewerWindow           # shows one PDF; PageCanvas draws the pages
 │     ├─ PasswordWindow         # owner password for print-blocked PDFs
 │     ├─ ProgressWindow         # small pop-up for right-click printing
-│     └─ Services/              # SingleInstance (mutex + pipe), JobQueue (STA worker), ShellRegistration
+│     └─ Services/              # SingleInstance (mutex + pipe), JobQueue (STA worker), DirectPrint (right-click jobs), ShellRegistration
 ├─ tests/PdfPrint.Core.Tests/
 ├─ tests/PdfPrint.App.Tests/    # opens real windows on an STA thread; never prints
 ├─ samples/                     # numbered test PDFs for real-printer checks
@@ -63,7 +63,7 @@ SheetPrintDocument : PrintDocument
 Windows spooler → printer
 ```
 
-Booklet imposition happens at render time: each booklet side is one A3-landscape printed page with two source pages drawn into the left and right halves. There's no intermediate PDF.
+Booklet imposition happens at render time: each booklet side is one landscape printed page (A3 or A4) with two source pages drawn into the left and right halves. There's no intermediate PDF.
 
 ### Measured (spike S1, Microsoft Print to PDF, 8-page booklet)
 
@@ -100,8 +100,9 @@ PdfDocument ─► PageCanvas        draws the visible part of each page (Render
 
 ## Key components
 
-- **`PrintSettingsFactory`**: the only place that maps mode to paper, orientation and duplex. Duplex: `Vertical` = long edge (A4 duplex), `Horizontal` = short edge (A3 booklet).
-- **`PrinterCapabilities.CheckFor(mode)`**: blocking issues (no A3/A4, printer missing) versus warnings (no duplex). The window asks *Print anyway?*. Right-click printing refuses and says nothing was printed.
+- **`PrintSettingsFactory`**: the only place that maps mode to paper, orientation and duplex. Duplex: `Vertical` = long edge (A4 duplex), `Horizontal` = short edge (both booklets).
+- **`PrinterCapabilities.Check(mode)`**: *yes*, *no* with a reason, or *unsure* with a note, for a layout on a printer. *No* greys the layout out in the window and makes `PdfPrinter` refuse; *unsure* is allowed. `Nearest(mode)` picks the stand-in when the usual layout isn't available. The query runs off the UI thread, because network drivers can be slow.
+- **`SheetCounter`**: sheets of paper per layout, and the limit above which a job needs a second confirmation. The window asks before queueing; `DirectPrint` does the same for right-click and command-line jobs, after gathering files that arrive one process at a time.
 - **`SingleInstance`**: a named mutex plus a named pipe `PdfPrint-{user SID}` (current-user only). Later processes forward their parsed `CommandLineOptions` as JSON and exit, so selecting several files in Explorer gives one queue.
 - **`JobQueue`**: prints jobs one at a time on a dedicated STA thread and updates the UI through the dispatcher. The app exits when no window is open and the queue is idle.
 - **`ShellRegistration`**: HKCU only. See [shell-integration.md](shell-integration.md).
@@ -128,3 +129,6 @@ PdfDocument ─► PageCanvas        draws the visible part of each page (Render
 | D9 | 2026-12-27 | The viewer draws with the PDFium we already ship: no new dependency, and the screen matches the print |
 | D10 | 2026-12-27 | A print block is lifted only by the owner password, never bypassed |
 | D11 | 2026-12-27 | Vertical text starts with whole lines fitted to the window. If only part of a line fits, every line needs its own trip down (56 presses for a 28-line page), so that only happens when the user zooms in |
+| D12 | 2026-12-27 | Replaced *Print anyway?* with greyed-out layouts. A driver that doesn't answer blocks nothing, and one that wrongly says "no duplex" is fixed in the printer's properties |
+| D13 | 2026-12-27 | The limit for the second confirmation (4 sheets) is a constant, not a setting |
+| D14 | 2026-12-27 | MIT licence. Notices for PDFium and .NET are copied from the packages into `THIRD-PARTY-NOTICES.txt` and shipped with the app |

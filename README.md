@@ -1,19 +1,20 @@
 # PDF Print
 
-A small Windows desktop application for viewing PDFs and printing them in one of three fixed layouts, tuned for the **OKI C811dn** (and similar A3 duplex colour lasers).
+A small Windows desktop application for viewing PDFs and printing them in one of four fixed layouts, tuned for the **OKI C811dn** (and similar A3 duplex colour lasers).
 
 | Mode | Paper | Duplex | Result |
 |------|-------|--------|--------|
 | **Single-sided A4** | A4 portrait | Off | One PDF page per sheet |
 | **Double-sided A4** | A4 portrait | Long-edge flip | Two PDF pages per sheet, book-style |
 | **Booklet on A3** | A3 landscape | Short-edge flip | Two A4 pages per side, imposed so the stack folds in half (fold on the A4 long edge) into an A4 booklet |
+| **Booklet on A4** | A4 landscape | Short-edge flip | The same on A4 paper: pages shrink to half size and the stack folds into an A5 booklet |
 
 ## Ways to launch
 
 1. **File Explorer right-click** on a `.pdf` → *PDF Print* → choose mode (prints immediately) or *Open PDF Print…* (opens the window).
 2. **Window**: pick a file with *Browse…* or **drag and drop** one or more PDFs onto it.
 3. **Edge** (later phase): see [docs/roadmap.md](docs/roadmap.md).
-4. **Command line**: `PdfPrint.exe --mode booklet "C:\path\file.pdf"`.
+4. **Command line**: `PdfPrint.exe --mode booklet "C:\path\file.pdf"` (`booklet-a4` for the A4 booklet).
 
 ## Viewing
 
@@ -29,7 +30,7 @@ Select a PDF in the window and press **View**, or double-click it. It opens in i
 
 ## Status
 
-**v0.1**: all three modes, right-click menu, window with browse and drag and drop, command line. Still waiting on the first real test prints on the OKI (see [docs/roadmap.md](docs/roadmap.md)).
+**v0.1**: all four modes, right-click menu, window with browse and drag and drop, command line. Still waiting on the first real test prints on the OKI (see [docs/roadmap.md](docs/roadmap.md)).
 
 ## Install (current user, no admin)
 
@@ -40,7 +41,11 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1   # remove everyt
 
 This installs to `%LOCALAPPDATA%\Programs\PdfPrint`, adds a Start menu shortcut, and registers a signed sparse package, so **PDF Print** appears on the main Windows 11 right-click menu. The first install creates a self-signed certificate and asks once for admin (UAC) to trust it. Building the menu handler needs the MSVC C++ build tools and the Windows SDK. Without them, or with `-Classic`, the classic menu under *Show more options* is used instead.
 
-In the window, the layout buttons only *select*; nothing prints until you press **Print**, which shows a summary of what will happen. Right-click menu items still print straight away.
+In the window, the layout buttons only *select*; nothing prints until you press **Print**, which shows a summary of what will happen. Right-click menu items print straight away, unless the job is a big one.
+
+**More than 4 sheets of paper** (8 sides double-sided) are never printed without a second question. The count covers every PDF and every copy in the job. It applies to the window, the right-click menu and the command line, and *No* is the default answer.
+
+**Printer check.** Windows is asked whether the selected printer takes A3 and A4 paper and prints double-sided. Layouts it can't do are greyed out with the reason; hold the mouse over one for the details. Nothing is blocked when the driver doesn't say. If your usual layout isn't available, the nearest simpler one is selected (A3 booklet, A4 booklet, double-sided, single-sided) with a note, and your usual one comes back when you change printer again.
 
 ## First test prints
 
@@ -48,7 +53,8 @@ Use the numbered PDFs in [samples/](samples/). Each page shows its number, a "TO
 
 1. `booklet-test-8-pages.pdf` → **Booklet (A3)**. Fold the 2 sheets; pages should read 1–8 in order, all upright.
 2. `booklet-test-5-pages.pdf` → **Booklet (A3)**. Pages 6–8 should be blank at the back.
-3. `mixed-orientation-4-pages.pdf` → **Double-sided A4**. Backs upright; landscape pages turned to fit.
+3. `booklet-test-8-pages.pdf` → **Booklet (A4)**. The same check on 2 A4 sheets, folding to A5.
+4. `mixed-orientation-4-pages.pdf` → **Double-sided A4**. Backs upright; landscape pages turned to fit.
 
 For the viewer: `reading-columns-3-pages.pdf`, `reading-book-scan-8-pages.pdf`, `reading-vertical-japanese-3-pages.pdf` and `print-blocked-owner-password-is-owner-test.pdf` (the owner password is `owner-test`).
 
@@ -77,6 +83,12 @@ Logs: `%LOCALAPPDATA%\PdfPrint\logs`.
 - [docs/shell-integration.md](docs/shell-integration.md): Explorer context menu, Edge, drag and drop
 - [docs/printer-oki-c811.md](docs/printer-oki-c811.md): printer capabilities and duplex gotchas
 - [docs/roadmap.md](docs/roadmap.md): phased delivery plan
+
+## Copyright and licence
+
+Copyright (c) 2026 Michael Reeves. Released under the [MIT License](LICENSE).
+
+The installed app includes PDFium and the .NET runtime, which have their own licences. They are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is installed next to the app.
 
 ## Prerequisites (development)
 

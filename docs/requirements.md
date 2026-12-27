@@ -2,7 +2,7 @@
 
 ## Goal
 
-Print a PDF correctly in one of three layouts with one or two clicks, with no fiddling in printer driver dialogs, and read it on screen first if needed.
+Print a PDF correctly in one of four layouts with one or two clicks, with no fiddling in printer driver dialogs, and read it on screen first if needed.
 
 ## Users and environment
 
@@ -19,16 +19,19 @@ Print a PDF correctly in one of three layouts with one or two clicks, with no fi
 | M1 | Single-sided A4 | Each PDF page on its own A4 portrait sheet, simplex. |
 | M2 | Double-sided A4 | A4 portrait, duplex with long-edge flip. Odd pages on fronts. |
 | M3 | Booklet on A3 | Pages imposed two-up on A3 landscape, duplex with short-edge flip. Folding the stack in half gives an A4 booklet with the fold on the A4 long edge. Page count padded with blanks to a multiple of 4. See [booklet-imposition.md](booklet-imposition.md). |
+| M4 | Booklet on A4 | As M3, on A4 landscape: folds to an A5 booklet. |
 
 Common to all modes:
 
-- **R1** Pages are scaled to fit the target area, aspect ratio preserved, centred. Never crop. (Option to disable scaling for pages that are already exactly A4: *actual size*.)
+- **R1** Pages are scaled to fit the target area, aspect ratio preserved, centred. Never crop. (Option to disable scaling for pages that are already exactly A4: *actual size*. In M4 it only applies to pages that fit half a sheet, because larger ones would overlap.)
 - **R2** Landscape source pages are auto-rotated to fit portrait A4 slots.
 - **R3** Colour by default; option for greyscale.
 - **R4** Copies (default 1). For duplex and booklet, copies are collated.
 - **R5** Optional page range (e.g. `1-4, 7`). In booklet mode the range is applied *before* imposition.
 - **R6** Printer selection defaults to the first installed printer whose name contains `OKI C811`, otherwise the Windows default. The last-used printer is remembered.
-- **R7** Before printing, warn if the selected printer reports no duplex (M2, M3) or no A3 (M3). In the window the user can choose to print anyway; right-click printing refuses and explains why.
+- **R7** The selected printer is asked, through Windows, whether it has A4, A3 and duplex, again each time another printer is selected. Layouts it can't do are greyed out with a short reason, and right-click printing refuses and explains why. If the driver doesn't answer within 10 seconds or doesn't say, the layout is allowed with a note. Printers that save a file (Microsoft Print to PDF) need no duplex.
+- **R8** If the user's usual layout isn't available on the selected printer, select the nearest simpler one and say so: A3 booklet → A4 booklet → double-sided → single-sided. The usual layout is remembered and comes back with a printer that can do it.
+- **R9** A job of more than 4 sheets of paper needs a second confirmation that states the number of sheets. The count covers all PDFs and copies, and every way of starting a print. Files selected together in Explorer count as one job.
 
 ### Viewing
 
@@ -50,7 +53,7 @@ Left out on purpose: search, copying text, notes, editing, form filling, PDFs th
 
 | ID | Method | Phase |
 |----|--------|-------|
-| L1 | Explorer right-click on `.pdf` → cascading *PDF Print* submenu: *Single-sided A4*, *Double-sided A4*, *Booklet (A3)*, *Open PDF Print…* | 1 |
+| L1 | Explorer right-click on `.pdf` → cascading *PDF Print* submenu: *Single-sided A4*, *Double-sided A4*, *Booklet (A3)*, *Booklet (A4)*, *Open PDF Print…* | 1 |
 | L2 | Main window: *Browse…* file picker | 1 |
 | L3 | Main window: drag and drop one or more PDFs | 1 |
 | L4 | Command line (see below) | 1 |
@@ -61,7 +64,7 @@ Command line:
 
 ```
 PdfPrint.exe [files...]                          open window with files loaded
-PdfPrint.exe --mode single|duplex|booklet        print directly, show progress toast/window only
+PdfPrint.exe --mode single|duplex|booklet|booklet-a4   print directly, show progress toast/window only
              [--printer "<name>"] [--copies N]
              [--pages "1-4,7"] [--grey] files...
 PdfPrint.exe --register | --unregister           add/remove Explorer integration (HKCU)
@@ -70,9 +73,10 @@ PdfPrint.exe --register | --unregister           add/remove Explorer integration
 ### UI (main window)
 
 - Shows the file name, page count and a thumbnail of page 1 (later: a booklet sheet preview).
-- Three large layout buttons that only **select** a mode (the last-used one is pre-selected), each showing its sheet count.
+- The printer list, with the Windows default marked.
+- Four large layout buttons that only **select** a mode (the last-used one is pre-selected), each showing its sheet count.
 - A separate **Print** button with a summary (file → mode on printer, sheets, copies, options). Nothing prints until it's pressed, and it is briefly disabled afterwards to stop double prints.
-- Collapsible *More options*: printer, copies, page range, greyscale, actual size.
+- Collapsible *More options*: copies, page range, greyscale, actual size.
 - Status line showing progress (`Sending sheet 3 of 6…`) and errors in plain English.
 
 ## Non-functional requirements
@@ -102,4 +106,5 @@ Use the PDFs in `samples/` (each page shows its number, a TOP arrow and its orie
 4. M3 with a 5-page PDF: pages 6–8 blank at the back of the booklet.
 5. M3 with a landscape-page PDF: pages rotated and fit.
 6. Right-click with 3 files selected: one window, 3 jobs queued.
-7. `print-blocked-owner-password-is-owner-test.pdf`: opens with *View*; *Print* stays off until the owner password `owner-test` is typed.
+7. M4 with the 8-page PDF: 2 A4 sheets; fold → an A5 booklet, pages 1–8 in order, all upright.
+8. `print-blocked-owner-password-is-owner-test.pdf`: opens with *View*; *Print* stays off until the owner password `owner-test` is typed.

@@ -20,19 +20,22 @@ HKCU\Software\Classes\SystemFileAssociations\.pdf\shell\PdfPrint
     \shell\3booklet
         (Default)  = "Booklet (A3)"
         \command   (Default) = "<install>\PdfPrint.exe" --mode booklet "%1"
-    \shell\4open
+    \shell\4booklet-a4
+        (Default)  = "Booklet (A4)"
+        \command   (Default) = "<install>\PdfPrint.exe" --mode booklet-a4 "%1"
+    \shell\5open
         (Default)  = "Open PDF Print…"
         CommandFlags = dword:0x20            ; separator before this item
         \command   (Default) = "<install>\PdfPrint.exe" "%1"
 ```
 
 - Written by `PdfPrint.exe --register` and removed by `--unregister`. Call `SHChangeNotify(SHCNE_ASSOCCHANGED)` afterwards.
-- **Multi-select:** Explorer starts one process per file (the limit is 15 files by default). The single-instance pipe merges them into one queue, so the user sees one window or one progress toast.
+- **Multi-select:** Explorer starts one process per file (the limit is 15 files by default). The single-instance pipe merges them into one queue, and `DirectPrint` waits until no more arrive for a second, so that the whole selection is counted and asked about once (R9). So the user sees one window or one progress toast.
 - **Windows 11:** these verbs appear under *Show more options* (or Shift+F10). They're now only used as a fallback (`install.ps1 -Classic`, or if the package step fails).
 
 ### Windows 11 top-level menu (implemented)
 
-- `src/PdfPrint.Shell/PdfPrintShell.cpp`: a native C++ `IExplorerCommand` (WRL, CLSID `434B4221-8757-4595-9FE3-0840FB4212AC`). It shows a *PDF Print* flyout with the same four items and launches `PdfPrint.exe` from its own folder with **all selected files in one process**. Built by `build.ps1` with `/utf-8`, which matters because the machine's code page is Japanese (without it "…" came out garbled).
+- `src/PdfPrint.Shell/PdfPrintShell.cpp`: a native C++ `IExplorerCommand` (WRL, CLSID `434B4221-8757-4595-9FE3-0840FB4212AC`). It shows a *PDF Print* flyout with the same five items and launches `PdfPrint.exe` from its own folder with **all selected files in one process**. Built by `build.ps1` with `/utf-8`, which matters because the machine's code page is Japanese (without it "…" came out garbled).
 - `src/PdfPrint.Shell/Package/AppxManifest.xml`: a sparse package (`AllowExternalContent`) declaring `windows.fileExplorerContextMenus` for `.pdf` plus the COM class. `scripts/install.ps1` fills in the version, packs it with `makeappx`, signs it with a self-signed `CN=PdfPrint Dev` certificate (kept in CurrentUser\My and trusted in LocalMachine\TrustedPeople after one UAC prompt), and registers it with `Add-AppxPackage -ExternalLocation <install dir>`.
 - When the package is registered, `--register --no-classic-menu` skips the classic registry submenu to avoid a duplicate under *Show more options*. The *Open with* entry is still added.
 - Explorer may keep the old DLL loaded during a reinstall; the installer renames it out of the way.

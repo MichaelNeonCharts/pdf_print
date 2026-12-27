@@ -19,6 +19,23 @@ public partial class App : Application
 
     internal static AppSettings Settings { get; private set; } = new();
     internal static JobQueue Queue { get; set; } = null!;
+    private DirectPrint _direct = null!;
+
+    // Everything the windows need from the computer. Tests swap these, so that they never print,
+    // ask a real printer or touch the user's settings.
+    internal static Func<IReadOnlyList<string>> ListPrinters { get; set; } = PrinterDiscovery.InstalledPrinters;
+    internal static Func<string?> DefaultPrinter { get; set; } = PrinterDiscovery.DefaultPrinter;
+    internal static Func<string, Task<PrinterCapabilities>> QueryPrinter { get; set; } = name => Task.Run(() => PrinterCapabilities.Query(name));
+    internal static Action<PrintRequest> Enqueue { get; set; } = r => Queue.Enqueue(r);
+    internal static Action SaveSettings { get; set; } = () => Settings.Save();
+
+    /// <summary>Asks a yes-or-no question. "No" is the default, so pressing Enter twice can't print a big job.</summary>
+    internal static Func<Window?, string, bool> Confirm { get; set; } = (owner, question) =>
+        (owner is null
+            ? MessageBox.Show(question, "PDF Print", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+            : MessageBox.Show(owner, question, "PDF Print", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No))
+        == MessageBoxResult.Yes;
+
     internal static new App Current => (App)Application.Current;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -68,6 +85,12 @@ public partial class App : Application
         Settings = AppSettings.Load();
         Queue = new JobQueue(Settings, Dispatcher);
         Queue.Idle += (_, _) => ExitIfIdle();
+        _direct = new DirectPrint(DirectPrint.CountSheetsAsync, AskAboutDirectPrint, r => Enqueue(r), TimeSpan.FromSeconds(1));
+        _direct.Finished += (_, _) =>
+        {
+            _progress?.Settle();
+            ExitIfIdle();
+        };
         _instance.StartServer(o => Dispatcher.BeginInvoke(() => Handle(o)));
 
         Handle(options);
@@ -92,19 +115,16 @@ public partial class App : Application
                 return;
             }
 
-            foreach (var file in o.Files)
+            _ = _direct.AddAsync(o.Files.Select(file => new PrintRequest
             {
-                Queue.Enqueue(new PrintRequest
-                {
-                    FilePath = file,
-                    Mode = mode,
-                    PrinterName = printer,
-                    Copies = o.Copies,
-                    PageRange = o.Pages,
-                    Greyscale = o.Greyscale,
-                    ActualSize = o.ActualSize,
-                });
-            }
+                FilePath = file,
+                Mode = mode,
+                PrinterName = printer,
+                Copies = o.Copies,
+                PageRange = o.Pages,
+                Greyscale = o.Greyscale,
+                ActualSize = o.ActualSize,
+            }));
 
             if (_main is { IsVisible: true })
                 _main.Activate();
@@ -154,6 +174,13 @@ public partial class App : Application
             viewer.Close();
     }
 
+    private bool AskAboutDirectPrint(string question)
+    {
+        Window? owner = _progress ?? (Window?)_main;
+        owner?.Activate();
+        return Confirm(owner, question);
+    }
+
     private void ShowProgress()
     {
         if (_progress is null)
@@ -165,10 +192,12 @@ public partial class App : Application
         _progress.Activate();
     }
 
+    internal bool IsPreparing => _direct is { IsBusy: true };
+
     /// <summary>Quit once no window is open and nothing is printing.</summary>
     internal void ExitIfIdle()
     {
-        if (_main is null && _progress is null && _viewers.Count == 0 && !Queue.IsBusy)
+        if (_main is null && _progress is null && _viewers.Count == 0 && !Queue.IsBusy && !IsPreparing)
             Shutdown();
     }
 

@@ -38,7 +38,8 @@ internal static class ShellRegistration
             AddCommand("1single", PrintMode.SingleA4.DisplayName(), $"{exe} --mode single \"%1\"");
             AddCommand("2duplex", PrintMode.DuplexA4.DisplayName(), $"{exe} --mode duplex \"%1\"");
             AddCommand("3booklet", PrintMode.BookletA3.DisplayName(), $"{exe} --mode booklet \"%1\"");
-            AddCommand("4open", "Open PDF Print…", $"{exe} \"%1\"", separatorBefore: true);
+            AddCommand("4booklet-a4", PrintMode.BookletA4.DisplayName(), $"{exe} --mode booklet-a4 \"%1\"");
+            AddCommand("5open", "Open PDF Print…", $"{exe} \"%1\"", separatorBefore: true);
         }
 
         // "Open with" entry, so Edge downloads (and anything else) can hand PDFs to us.

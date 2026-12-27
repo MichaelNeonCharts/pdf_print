@@ -62,6 +62,57 @@ public class BookletImposerTests
         }
     }
 
+    /// <summary>
+    /// Turning a sheet over on its short edge swaps left and right, so what's behind the front's right
+    /// half is the back's left half. Behind every page must be the next (or previous) one.
+    /// </summary>
+    [Fact]
+    public void Backs_match_fronts_when_the_sheet_is_flipped_on_its_short_edge()
+    {
+        var sides = BookletImposer.Impose(20);
+        for (int s = 0; s < sides.Count; s += 2)
+        {
+            Assert.Equal(sides[s].Right + 1, sides[s + 1].Left);
+            Assert.Equal(sides[s].Left - 1, sides[s + 1].Right);
+        }
+        foreach (var mode in new[] { PrintMode.BookletA3, PrintMode.BookletA4 })
+        {
+            Assert.Equal(System.Drawing.Printing.Duplex.Horizontal, Printing.PrintSettingsFactory.DuplexFor(mode)); // short edge
+            Assert.True(Printing.PrintSettingsFactory.IsLandscape(mode));
+            Assert.Equal(2, Printing.PrintSettingsFactory.SlotsPerSide(mode));
+        }
+    }
+
+    [Theory]
+    [InlineData(PrintMode.SingleA4, 5, 5)]
+    [InlineData(PrintMode.DuplexA4, 8, 4)]
+    [InlineData(PrintMode.DuplexA4, 9, 5)]
+    [InlineData(PrintMode.BookletA3, 16, 4)]
+    [InlineData(PrintMode.BookletA3, 17, 5)]
+    [InlineData(PrintMode.BookletA4, 16, 4)]
+    [InlineData(PrintMode.BookletA4, 1, 1)]
+    [InlineData(PrintMode.SingleA4, 0, 0)]
+    [InlineData(PrintMode.BookletA4, 0, 0)]
+    public void Counts_sheets_not_sides(PrintMode mode, int pages, int sheets) =>
+        Assert.Equal(sheets, SheetCounter.Sheets(mode, pages));
+
+    [Fact]
+    public void Four_sheets_go_straight_through_and_five_are_asked_about()
+    {
+        Assert.False(SheetCounter.NeedsConfirmation(4));
+        Assert.True(SheetCounter.NeedsConfirmation(5));
+    }
+
+    [Fact]
+    public void The_question_gives_the_total_and_what_it_is_made_of()
+    {
+        string q = SheetCounter.Question(PrintMode.BookletA3, "OKI", sheets: 12, files: 3, copies: 2);
+        Assert.Contains("12 sheets of A3 paper on OKI", q);
+        Assert.Contains("3 PDFs, 2 copies of each", q);
+        Assert.EndsWith("Print all 12 sheets?", q);
+        Assert.Contains("on top of 4 sheets", SheetCounter.Question(PrintMode.DuplexA4, "OKI", 1, 1, 1, justBefore: 4));
+    }
+
     [Fact]
     public void Planner_maps_booklet_positions_to_selected_source_pages()
     {

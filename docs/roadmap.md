@@ -24,7 +24,7 @@ Core:
 App:
 - [x] CLI (`--mode`, `--printer`, `--copies`, `--pages`, `--grey`, `--actual-size`, `--register`, `--unregister`)
 - [x] Single instance plus named-pipe forwarding
-- [x] Main window: file list, thumbnail, three mode buttons with sheet counts, more options, job list
+- [x] Main window: file list, thumbnail, mode buttons with sheet counts, more options, job list
 - [x] Browse and drag and drop
 - [x] Direct-print pop-up for right-click
 - [x] `--register`/`--unregister`: cascading context menu plus *Open with* entry
@@ -51,6 +51,13 @@ Exit criteria: all six manual tests in [requirements.md](requirements.md) pass o
 - [x] Column reading with Page Down
 - [x] Vertical Japanese with Page Down (beta)
 - [ ] Try column and vertical reading on real documents and tune the limits in `ColumnFinder` and `VerticalTextFinder`
+
+## Phase 2c: Printing
+
+- [x] Second confirmation above 4 sheets, for every way of printing
+- [x] A4 booklet (folds to A5)
+- [x] Grey out layouts the selected printer can't do
+- [ ] Check the A4 booklet and the printer check on the OKI (**manual test print needed**)
 
 ## Phase 3: Edge
 
