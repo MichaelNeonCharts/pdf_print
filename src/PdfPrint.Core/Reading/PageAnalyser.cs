@@ -22,14 +22,31 @@ public sealed record PageReading(IReadOnlyList<ReadingStop> Stops, bool Found);
 public sealed class PageAnalyser(PdfDocument pdf)
 {
     private readonly ConcurrentDictionary<(int Page, int Columns), IReadOnlyList<ReadingBlock>> _blocks = new();
+    private readonly ConcurrentDictionary<int, bool> _spreads = new();
     private readonly ConcurrentDictionary<int, (TextDirection Direction, VerticalLayout? Layout)> _vertical = new();
 
     /// <param name="columns">0 to find the columns, or the number that the user chose.</param>
     public IReadOnlyList<ReadingBlock> Blocks(int page, int columns = 0) => _blocks.GetOrAdd((page, columns), key =>
     {
         var ink = Ink(key.Page, contrast: 45, halve: true);
-        return key.Columns == 0 ? ColumnFinder.Find(ink) : ColumnFinder.SplitEvenly(ink, key.Columns);
+        if (key.Columns != 0)
+            return ColumnFinder.SplitEvenly(ink, key.Columns);
+
+        var blocks = ColumnFinder.Find(ink);
+        // A page of diagrams or tables in a scanned book doesn't show by itself that it's a spread.
+        if (!blocks.Any(b => b.IsColumn) && SpreadFinder.HasGutter(ink.WithoutSpecks()) && NeighboursAreSpreads(key.Page))
+            blocks = ColumnFinder.Find(ink, likeNeighbours: true);
+        return blocks;
     });
+
+    private bool NeighboursAreSpreads(int page)
+    {
+        int[] near = [.. new[] { page - 1, page + 1, page - 2, page + 2 }.Where(p => p >= 0 && p < pdf.PageCount)];
+        return near.Length > 0 && near.Count(IsSpread) >= Math.Min(2, near.Length);
+    }
+
+    private bool IsSpread(int page) => _spreads.GetOrAdd(page, p =>
+        SpreadFinder.Find(Ink(p, contrast: 45, halve: true).WithoutSpecks(), likeNeighbours: false) is not null);
 
     /// <summary>The upright lines on a page, or no layout when it isn't clearly vertical text.</summary>
     public (TextDirection Direction, VerticalLayout? Layout) Vertical(int page) => _vertical.GetOrAdd(page, p =>

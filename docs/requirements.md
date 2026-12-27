@@ -41,7 +41,7 @@ A deliberately short list, agreed on 2026-12-27.
 | V3 | Zoom | In, out and fit to width. |
 | V4 | Print | Takes you back to the print window with that PDF selected. Printing itself is unchanged. |
 | V5 | Print-blocked PDFs | Can always be viewed. They print only once the owner password has been typed. The password is never saved or logged, and there is no other way past the block. |
-| V6 | Column reading | One column fills the window. Page Down goes down it, then to the next column, then to the next page; Page Up is the exact reverse. Anything that spans the page, and pages without columns, are shown at full width. The number of columns (1-3) can be chosen by hand. |
+| V6 | Column reading | One column fills the window. Page Down goes down it, then to the next column, then to the next page; Page Up is the exact reverse. Anything that spans the page, and pages without columns, are shown at full width. Empty columns and the blank sides of scanned books are skipped. The number of columns (1-3) can be chosen by hand. |
 | V7 | Vertical Japanese (beta) | Starts with whole lines fitted to the window's height; Page Down moves right to left, then to the next block or page. Zoomed in further, it goes down each line first. Can be switched off. |
 
 Left out on purpose: search, copying text, notes, editing, form filling, PDFs that need a password to open, large-text view and read aloud, a *View* item in the right-click menu, and becoming the default PDF app.

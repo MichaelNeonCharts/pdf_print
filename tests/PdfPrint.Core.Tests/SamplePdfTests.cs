@@ -25,6 +25,47 @@ public class SamplePdfTests
         Assert.Equal(TextDirection.Horizontal, pages.Vertical(0).Direction);
     }
 
+    /// <summary>
+    /// Made-up pages with what makes scanned books hard: dirt, a blank side, a dark spine, lines that curve
+    /// into it, diagrams beside the text and a page with no running text at all.
+    /// </summary>
+    [Fact]
+    public void Frames_each_side_of_a_scanned_book_and_skips_blank_ones()
+    {
+        using var pdf = PdfDocument.Open(Sample("reading-book-scan-8-pages.pdf"));
+        var pages = new PageAnalyser(pdf);
+        (int Left, int Top, int Right, int Bottom)[][] expected =
+        [
+            [(342, 88, 646, 369)],                          // blank left side
+            [(20, 37, 324, 408)],                           // blank right side
+            [(20, 98, 324, 175), (342, 94, 646, 327)],      // a short page beside a longer one
+            [(20, 37, 324, 479), (342, 37, 646, 469)],      // diagrams and wrapped text
+            [(20, 37, 324, 487), (333, 37, 646, 329)],      // spine shadow
+            [(20, 37, 324, 80), (333, 76, 646, 411)],       // thin chapter number above a title
+            [(22, 42, 296, 514), (333, 42, 618, 514)],      // only diagrams and tables
+            [(19, 38, 325, 478), (333, 35, 647, 475)],      // slightly tilted
+        ];
+        for (int page = 0; page < expected.Length; page++)
+            AssertBoxes(expected[page], pages.Blocks(page), $"page {page + 1}");
+
+        // Choosing 2 columns by hand skips the blank side as well.
+        AssertBoxes(expected[0], pages.Blocks(0, columns: 2), "page 1, 2 columns");
+        AssertBoxes(expected[3], pages.Blocks(3, columns: 2), "page 4, 2 columns");
+        Assert.Single(pages.Blocks(3, columns: 1));
+
+        static void AssertBoxes((int Left, int Top, int Right, int Bottom)[] expected, IReadOnlyList<ReadingBlock> actual, string where)
+        {
+            string found = string.Join(" ", actual.Select(b => $"({b.Box.X:0} {b.Box.Y:0} {b.Box.Right:0} {b.Box.Bottom:0} {b.IsColumn})"));
+            Assert.True(expected.Length == actual.Count, $"{where}: found {found}");
+            for (int i = 0; i < expected.Length; i++)
+            {
+                var (e, b) = (expected[i], actual[i]);
+                Assert.True(b.IsColumn && Math.Abs(e.Left - b.Box.X) <= 3 && Math.Abs(e.Top - b.Box.Y) <= 3
+                    && Math.Abs(e.Right - b.Box.Right) <= 3 && Math.Abs(e.Bottom - b.Box.Bottom) <= 3, $"{where}: expected {e}, found {found}");
+            }
+        }
+    }
+
     [Fact]
     public void Finds_the_upright_lines_of_real_pages()
     {

@@ -87,11 +87,13 @@ PdfDocument ─► PageCanvas        draws the visible part of each page (Render
      │
      └─► PageAnalyser            one small picture per page, analysed when needed and remembered
            ├─ ColumnFinder          white gaps → blocks in reading order
+           ├─ SpreadFinder          scan of an open book → one column per side, blank sides left out
            └─ VerticalTextFinder    character order or look of the page → tiers and lines (beta)
                  └─► ReadingStops   window size + blocks → list of Page Down positions
 ```
 
 - Columns and lines are found in the **picture** of the page, so scans work and no text layer is needed. The PDF's own character order is only used to tell vertical text from horizontal, because a table can look like upright lines.
+- Scans have dirt and dark spines, so specks are dropped first and a book's gutter only has to be much emptier than the text beside it. A page of diagrams can't be told from a landscape table by itself, so it counts as a spread only if the pages around it are.
 - Page Down walks a list of stops and Page Up walks the same list backwards, so they always mirror each other.
 - Only what's in or near the window is rendered, so a large zoom needs no more memory than the window.
 - **Print blocks**: `PdfDocument.CanPrint` is PDFium's permission bit. Opening with the owner password (`PdfPassword`) grants every permission. `PdfPrinter` checks `CanPrint` for each job, so the window can't skip it. `PdfPassword` hides its value from `ToString` and JSON, each job gets its own copy, and the copy is cleared when the job ends.

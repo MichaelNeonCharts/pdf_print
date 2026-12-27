@@ -7,7 +7,7 @@ public class ReadingTests
     private const int W = 595, H = 842;
 
     /// <summary>A page at one pixel per point, drawn from boxes.</summary>
-    private sealed class Drawing(double scale = 1)
+    private sealed class Drawing(double scale = 1, int W = ReadingTests.W, int H = ReadingTests.H)
     {
         private readonly bool[] _ink = new bool[(int)(W * scale) * (int)(H * scale)];
 
@@ -84,6 +84,39 @@ public class ReadingTests
             foreach (var (x, w) in new[] { (60, 60), (220, 35), (330, 25), (450, 30) })
                 table.Box(x, 80 + row * 18, w, 8);
         Assert.DoesNotContain(ColumnFinder.Find(table.Ink), b => b.IsColumn);
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(306)]
+    public void A_lone_column_is_zoomed_and_the_empty_one_skipped(int left)
+    {
+        var page = new Drawing().Text(left, 60, 240, 400).Box(290, 815, 10, 8);
+        var dirt = new Random(5);
+        for (int i = 0; i < 60; i++)
+            page.Box(dirt.Next(5, W - 8), dirt.Next(5, H - 8), 3, 3);
+
+        var only = Assert.Single(ColumnFinder.Find(page.Ink));
+        Assert.True(only.IsColumn);
+        Assert.InRange(only.Box.X, left - 12, left + 1);
+        Assert.InRange(only.Box.Right, left + 239, left + 252);
+        Assert.InRange(only.Box.Bottom, 440, 480);
+
+        // Chosen by hand, the column is the same.
+        only = Assert.Single(ColumnFinder.SplitEvenly(new Drawing().Text(left, 60, 240, 400).Ink, 2));
+        Assert.Equal(left, only.Box.X, 0);
+        Assert.Equal(240, only.Box.Width, 0);
+    }
+
+    [Fact]
+    public void Landscape_table_or_plain_landscape_text_is_not_a_spread()
+    {
+        var table = new Drawing(1, H, W);
+        for (int row = 0; row < 25; row++)
+            foreach (int x in new[] { 60, 180, 300, 460, 580, 700 })
+                table.Box(x, 60 + row * 18, 45, 8);
+        Assert.DoesNotContain(ColumnFinder.Find(table.Ink), b => b.IsColumn);
+        Assert.DoesNotContain(ColumnFinder.Find(new Drawing(1, H, W).Text(60, 60, 720, 450).Ink), b => b.IsColumn);
     }
 
     [Fact]

@@ -149,6 +149,37 @@ public class ViewerTests(UiThread ui)
     });
 
     [Fact]
+    public Task Empty_columns_are_skipped() => ui.Run(async () =>
+    {
+        // Page 1 has text only on the right, page 2 only on the left.
+        var viewer = await Open("reading-book-scan-8-pages.pdf");
+        viewer.SetMode(ReadingMode.Columns);
+        await Ready(viewer);
+        var canvas = viewer.Canvas;
+        double Left() => (canvas.OffsetX - canvas.BoxOf(viewer.Position.Page, canvas.Scale).X) / canvas.Scale;
+
+        Assert.Equal((0, 0), viewer.Position);
+        Assert.InRange(canvas.ActualWidth / canvas.Scale, 310, 325); // one column and its margins
+        Assert.InRange(Left(), 330, 342);
+        Picture(viewer, "7-empty-left");
+        for (int i = 0; i < 10 && viewer.Position.Page == 0; i++)
+        {
+            Assert.InRange(Left(), 330, 342);
+            await Press(viewer, Key.PageDown);
+        }
+        Assert.Equal((1, 0), viewer.Position);
+        Assert.InRange(Left(), 10, 20);
+        Picture(viewer, "7-empty-right");
+        for (int i = 0; i < 10 && viewer.Position.Page == 1; i++)
+        {
+            Assert.InRange(Left(), 10, 20);
+            await Press(viewer, Key.PageDown);
+        }
+        Assert.Equal((2, 0), viewer.Position);
+        viewer.Close();
+    });
+
+    [Fact]
     public Task Vertical_text_starts_with_whole_lines_and_zooming_goes_line_by_line() => ui.Run(async () =>
     {
         var viewer = await Open(Vertical);

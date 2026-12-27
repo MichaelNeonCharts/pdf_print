@@ -23,8 +23,14 @@ public static class ColumnFinder
     private const double MinColumnHeight = 70;
     private const int MaxColumns = 4;
 
-    public static IReadOnlyList<ReadingBlock> Find(PageInk ink)
+    /// <param name="likeNeighbours">
+    /// The pages around this one are two-page spreads, so treat it as one even if it holds no running text.
+    /// </param>
+    public static IReadOnlyList<ReadingBlock> Find(PageInk ink, bool likeNeighbours = false)
     {
+        ink = ink.WithoutSpecks();
+        if (SpreadFinder.Find(ink, likeNeighbours) is { } spread)
+            return spread;
         if (ink.Bounds() is not { } b)
             return [];
 
@@ -70,6 +76,8 @@ public static class ColumnFinder
         if (found.Any(f => f.Columns is not null))
             found.RemoveAll(f => f.Columns is null && f.Bottom - f.Top < 14 * s
                                  && (f.Top < 0.08 * ink.Height || f.Bottom > 0.92 * ink.Height));
+        else if (NarrowColumn(ink, b.X0, b.X1) is { } only)
+            return [only];
 
         var blocks = new List<ReadingBlock>();
         foreach (var (top, bottom, columns) in found)
@@ -82,36 +90,103 @@ public static class ColumnFinder
         return blocks;
     }
 
-    /// <summary>Splits the inked part of a page into a number of columns that the user chose.</summary>
+    /// <summary>All the text of a page in one narrow column, as at the end of a two-column article.</summary>
+    private static ReadingBlock? NarrowColumn(PageInk ink, int left, int right)
+    {
+        double s = ink.Scale;
+        if (TextRows(ink, left, right) is not { } rows || rows.Bottom - rows.Top < MinColumnHeight * s
+            || ink.Bounds(left, rows.Top, right, rows.Bottom) is not { } b || b.X1 - b.X0 >= 0.6 * ink.Width
+            || FullRows(ink, b.X0, rows.Top, b.X1, rows.Bottom) < 20 * s)
+            return null;
+        return new ReadingBlock(ToBox(b.X0, b.Y0, b.X1, b.Y1, s), true);
+    }
+
+    /// <summary>Where the text between two edges starts and ends, without a page number or running head.</summary>
+    internal static (int Top, int Bottom)? TextRows(PageInk ink, int left, int right)
+    {
+        double s = ink.Scale, height = ink.Height;
+        var rows = PageInk.Runs(ink.RowProfile(left, 0, right, ink.Height), 1).Where(r => r.End - r.Start > 2 * s).ToList();
+        bool OneLine((int Start, int End) row) => row.End - row.Start < 14 * s;
+
+        if (rows.Count > 0 && OneLine(rows[^1]) && rows[^1].End > 0.88 * height
+            && (rows.Count == 1 || rows[^1].Start - rows[^2].End >= 8 * s))
+            rows.RemoveAt(rows.Count - 1);
+        if (rows.Count > 0 && OneLine(rows[0]) && rows[0].Start < 0.08 * height)
+            rows.RemoveAt(0);
+        return rows.Count > 0 ? (rows[0].Start, rows[^1].End) : null;
+    }
+
+    /// <summary>
+    /// Pixel rows where words run on, without a gap wider than a space, for most of a box. Running text has
+    /// many; tables have none.
+    /// </summary>
+    internal static int FullRows(PageInk ink, int x0, int y0, int x1, int y1)
+    {
+        double gap = 14 * ink.Scale;
+        int full = 0;
+        for (int y = y0; y < y1; y++)
+        {
+            int start = -1, end = 0, longest = 0;
+            for (int x = x0; x < x1; x++)
+            {
+                if (!ink[x, y])
+                    continue;
+                if (start < 0 || x - end >= gap)
+                    start = x;
+                end = x + 1;
+                longest = Math.Max(longest, end - start);
+            }
+            if (longest > 0.75 * (x1 - x0))
+                full++;
+        }
+        return full;
+    }
+
+    /// <summary>Splits a page into a number of columns that the user chose. Empty ones are left out.</summary>
     public static IReadOnlyList<ReadingBlock> SplitEvenly(PageInk ink, int count)
     {
+        ink = ink.WithoutSpecks();
+        if (count == 2 && SpreadFinder.Find(ink, likeNeighbours: true) is { } spread)
+            return spread;
         if (ink.Bounds() is not { } b)
             return [];
-        double width = b.X1 - b.X0;
-        var profile = ink.ColumnProfile(b.X0, b.Y0, b.X1, b.Y1);
+        double s = ink.Scale;
+        if (count == 1)
+            return [new ReadingBlock(ToBox(b.X0, b.Y0, b.X1, b.Y1, s), true)];
+
+        // Equal margins, so that a page with only one column filled is still cut in the right places.
+        int left = Math.Min(b.X0, ink.Width - b.X1), width = ink.Width - 2 * left;
+        var profile = ink.ColumnProfile(left, b.Y0, left + width, b.Y1);
         var edges = new List<int> { 0 };
         for (int i = 1; i < count; i++)
         {
             // Move the cut to the emptiest place near the even split.
-            int even = (int)(width * i / count), reach = (int)(width * 0.08);
-            int least = Enumerable.Range(even - reach, 2 * reach + 1).Where(x => x > 0 && x < profile.Length).Min(x => profile[x]);
-            var best = Enumerable.Range(even - reach, 2 * reach + 1)
-                .Where(x => x > 0 && x < profile.Length && profile[x] == least)
-                .OrderBy(x => Math.Abs(x - even)).First();
-            edges.Add(best);
+            int even = (int)((double)width * i / count), reach = (int)(width * 0.08);
+            var near = Enumerable.Range(even - reach, 2 * reach + 1).Where(x => x > 0 && x < width).ToList();
+            int least = near.Min(x => profile[x]);
+            edges.Add(near.Where(x => profile[x] == least).MinBy(x => Math.Abs(x - even)));
         }
-        edges.Add((int)width);
-        return Enumerable.Range(0, count)
-            .Select(i => new ReadingBlock(ToBox(b.X0 + edges[i], b.Y0, b.X0 + edges[i + 1], b.Y1, ink.Scale), true))
-            .ToList();
+        edges.Add(width);
+
+        var blocks = new List<ReadingBlock>();
+        for (int i = 0; i < count; i++)
+        {
+            int x0 = left + edges[i], x1 = left + edges[i + 1];
+            if (ink.Count(x0, b.Y0, x1, b.Y1) >= 100 * s * s && ink.Bounds(x0, b.Y0, x1, b.Y1) is { } c)
+                blocks.Add(new ReadingBlock(ToBox(c.X0, c.Y0, c.X1, c.Y1, s), true));
+        }
+        return blocks;
     }
 
-    private static List<(int Start, int End)>? Split(PageInk ink, RowSums sums, int left, int top, int bottom)
+    private static List<(int Start, int End)>? Split(PageInk ink, RowSums sums, int left, int top, int bottom) =>
+        Split(ink, sums.Profile(top, bottom), left, top, bottom);
+
+    /// <summary>The columns in a box, or null if it isn't running text in two or more of them.</summary>
+    internal static List<(int Start, int End)>? Split(PageInk ink, int[] profile, int left, int top, int bottom)
     {
         double s = ink.Scale;
         // Ignore a stray mark or two in a gutter, and thin rules between columns.
-        var strips = PageInk.Runs(sums.Profile(top, bottom), Math.Max(1, (bottom - top) * 0.004))
-            .Where(r => r.End - r.Start > 3 * s).ToList();
+        var strips = PageInk.Runs(profile, Math.Max(1, (bottom - top) * 0.004)).Where(r => r.End - r.Start > 3 * s).ToList();
         if (strips.Count == 0)
             return null;
 
@@ -126,30 +201,47 @@ public static class ColumnFinder
         if (columns.Count is < 2 or > MaxColumns)
             return null;
 
+        // On half a spread, measure against the half.
+        double space = profile.Length > 0.6 * ink.Width ? ink.Width : profile.Length;
         int narrowest = columns.Min(c => c.End - c.Start), widest = columns.Max(c => c.End - c.Start);
-        if (narrowest < MinColumnShare * ink.Width || widest > MaxWidthRatio * narrowest)
+        if (narrowest < MinColumnShare * space || widest > MaxWidthRatio * narrowest)
             return null;
-
-        // Running text fills most of its column on most lines; the cells of a table don't.
-        foreach (var (start, end) in columns)
-        {
-            int x0 = left + start, x1 = left + end, lines = 0, full = 0;
-            foreach (var row in PageInk.Runs(ink.RowProfile(x0, top, x1, bottom), 0))
-            {
-                if (row.End - row.Start <= 2 * s)
-                    continue;
-                lines++;
-                var inked = PageInk.Runs(ink.ColumnProfile(x0, top + row.Start, x1, top + row.End), 0);
-                if (inked[^1].End - inked[0].Start > 0.75 * (x1 - x0))
-                    full++;
-            }
-            if (lines < 6 || full < 0.5 * lines)
-                return null;
-        }
+        if (!columns.All(c => IsRunningText(ink, left + c.Start, top, left + c.End, bottom)))
+            return null;
         return columns.Select(c => (left + c.Start, left + c.End)).ToList();
     }
 
-    private static PageBox ToBox(int x0, int y0, int x1, int y1, double s) => new(x0 / s, y0 / s, (x1 - x0) / s, (y1 - y0) / s);
+    /// <summary>
+    /// Running text fills most of its column on most lines. The cells of a table don't, and neither does text
+    /// that makes room for a picture or a diagram.
+    /// </summary>
+    private static bool IsRunningText(PageInk ink, int x0, int top, int x1, int bottom)
+    {
+        double s = ink.Scale;
+        int lines = 0, full = 0;
+        foreach (var row in PageInk.Runs(ink.RowProfile(x0, top, x1, bottom), 0))
+        {
+            int height = row.End - row.Start;
+            if (height <= 2 * s)
+                continue;
+            lines++;
+            // Words with ordinary spaces between them count as one stretch.
+            double space = Math.Max(8 * s, 1.2 * Math.Min(height, 12 * s));
+            int start = -1, end = 0, longest = 0;
+            foreach (var word in PageInk.Runs(ink.ColumnProfile(x0, top + row.Start, x1, top + row.End), 0))
+            {
+                if (start < 0 || word.Start - end >= space)
+                    start = word.Start;
+                end = word.End;
+                longest = Math.Max(longest, end - start);
+            }
+            if (longest > 0.75 * (x1 - x0))
+                full++;
+        }
+        return lines >= 6 && full >= 0.5 * lines;
+    }
+
+    internal static PageBox ToBox(int x0, int y0, int x1, int y1, double s) => new(x0 / s, y0 / s, (x1 - x0) / s, (y1 - y0) / s);
 
     /// <summary>Running totals, so that the profile of any band of rows is quick to get.</summary>
     private sealed class RowSums
