@@ -16,3 +16,11 @@ jobs:
       - run: dotnet build -c Release
       # Integration tests need "Microsoft Print to PDF"; they skip themselves if it's missing.
       - run: dotnet test -c Release --no-build --logger "console;verbosity=normal"
+        env:
+          PDFPRINT_SCREENSHOTS: ${{ runner.temp }}\shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-shots
+          path: ${{ runner.temp }}\shots
+          retention-days: 1
