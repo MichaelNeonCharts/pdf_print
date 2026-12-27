@@ -65,7 +65,7 @@ function Install([string] $name) {
     Check ((Test-Path "$dir\LICENSE.txt") -and (Test-Path "$dir\THIRD-PARTY-NOTICES.txt")) 'the licence and notices are there'
     Check (Test-Path "$dir\Instructions.html") 'so are the instructions'
     $listed = Get-ItemProperty $entry
-    Check ($listed.DisplayVersion -eq $version -and $listed.DisplayName -like 'PDF View/Print*') "Windows Settings lists '$($listed.DisplayName)' $($listed.DisplayVersion)"
+    Check ($listed.DisplayVersion -eq $version -and $listed.DisplayName -eq 'PDF View/Print') "Windows Settings lists '$($listed.DisplayName)' $($listed.DisplayVersion)"
     Check (-not (Test-Path $entry.Replace('HKCU:', 'HKLM:'))) 'nothing was installed for all users'
     Check-Names
     Check-ClassicMenu
@@ -118,6 +118,7 @@ Write-Host '== 4-the earlier version, from its own install.ps1'
 Install-FromSource $OldSource
 Check ((Shortcuts) -eq 'PDF Print') 'with the old name in the Start menu'
 Check ((Test-Path "$dir\PdfPrintShell.dll") -and (Package)) "and the Windows 11 menu package ($(Package))"
+New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
 Set-Content $settings '{ "LastPrinter": "Kept", "LastMode": "BookletA3", "BookletFlipBackSides": true }'
 
 Install '5-setup-over-the-earlier-version'

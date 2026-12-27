@@ -25,6 +25,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputBaseFilename=PdfViewPrint-Setup-{#AppVersion}
 SetupIconFile=..\src\PdfPrint.App\PdfPrint.ico
+UninstallDisplayName=PDF View/Print
 UninstallDisplayIcon={app}\PdfPrint.exe
 WizardStyle=modern
 Compression=lzma2/max

@@ -24,7 +24,11 @@ jobs:
       - if: always()
         shell: pwsh
         run: |
-          Get-ChildItem $env:RUNNER_TEMP/shots -Filter 8-help*.png | ForEach-Object {
+          Get-ChildItem $env:RUNNER_TEMP/shots | Remove-Item
+          $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          Start-Process $edge -Wait -ArgumentList '--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=900,3000', "--screenshot=$env:RUNNER_TEMP\shots\8-page.png", "$pwd\docs\instructions.html"
+          Start-Sleep 5
+          Get-ChildItem $env:RUNNER_TEMP/shots -Filter 8-*.png | ForEach-Object {
             Write-Host "SHOT $($_.Name)"
             $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
             for ($i = 0; $i -lt $b.Length; $i += 8000) { Write-Host "B64 $($b.Substring($i, [Math]::Min(8000, $b.Length - $i)))" }
