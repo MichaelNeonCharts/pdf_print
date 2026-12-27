@@ -59,6 +59,13 @@ Write-Step "Installing to $InstallDir"
 $existing = Get-AppxPackage -Name $packageName -ErrorAction SilentlyContinue
 if ($existing) { $existing | Remove-AppxPackage }
 
+# A copy from the setup file is listed in Windows Settings; let its own uninstaller take it off.
+$uninstaller = Join-Path $InstallDir 'unins000.exe'
+if (Test-Path $uninstaller) {
+    Start-Process $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+    for ($i = 0; $i -lt 60 -and (Test-Path $uninstaller); $i++) { Start-Sleep -Milliseconds 500 }
+}
+
 New-Item -ItemType Directory -Force $InstallDir | Out-Null
 # Explorer may still have the old handler loaded; a loaded DLL can be renamed but not deleted.
 Get-ChildItem $InstallDir -Filter 'PdfPrintShell.dll*' -ErrorAction SilentlyContinue | ForEach-Object {
