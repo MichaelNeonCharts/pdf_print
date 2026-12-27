@@ -47,13 +47,13 @@ A deliberately short list, agreed on 2026-12-27.
 | V6 | Column reading | One column fills the window. Page Down goes down it, then to the next column, then to the next page; Page Up is the exact reverse. Anything that spans the page, and pages without columns, are shown at full width. Empty columns and the blank sides of scanned books are skipped. The number of columns (1-3) can be chosen by hand. |
 | V7 | Vertical Japanese (beta) | Starts with whole lines fitted to the window's height; Page Down moves right to left, then to the next block or page. Zoomed in further, it goes down each line first. Can be switched off. |
 
-Left out on purpose: search, copying text, notes, editing, form filling, PDFs that need a password to open, large-text view and read aloud, a *View* item in the right-click menu, and becoming the default PDF app.
+Left out on purpose: search, copying text, notes, editing, form filling, PDFs that need a password to open, large-text view and read aloud, and becoming the default PDF app.
 
 ### Launch methods
 
 | ID | Method | Phase |
 |----|--------|-------|
-| L1 | Explorer right-click on `.pdf` → cascading *PDF Print* submenu: *Single-sided A4*, *Double-sided A4*, *Booklet (A3)*, *Booklet (A4)*, *Open PDF Print…* | 1 |
+| L1 | Explorer right-click on `.pdf` → cascading *PDF View/Print* submenu: *View*, *Single-sided A4*, *Double-sided A4*, *Booklet (A3)*, *Booklet (A4)*, *Open PDF View/Print…* | 1 |
 | L2 | Main window: *Browse…* file picker | 1 |
 | L3 | Main window: drag and drop one or more PDFs | 1 |
 | L4 | Command line (see below) | 1 |
@@ -64,6 +64,7 @@ Command line:
 
 ```
 PdfPrint.exe [files...]                          open window with files loaded
+PdfPrint.exe --view files...                     show each file in the viewer
 PdfPrint.exe --mode single|duplex|booklet|booklet-a4   print directly, show progress toast/window only
              [--printer "<name>"] [--copies N]
              [--pages "1-4,7"] [--grey] files...
@@ -76,6 +77,7 @@ PdfPrint.exe --register | --unregister           add/remove Explorer integration
 - The printer list, with the Windows default marked.
 - Four large layout buttons that only **select** a mode (the last-used one is pre-selected), each showing its sheet count.
 - A separate **Print** button with a summary (file → mode on printer, sheets, copies, options). Nothing prints until it's pressed, and it is briefly disabled afterwards to stop double prints.
+- **Help** (or F1) opens the instructions, one HTML page that ships with the app and needs no internet.
 - Collapsible *More options*: copies, page range, greyscale, actual size.
 - Status line showing progress (`Sending sheet 3 of 6…`) and errors in plain English.
 

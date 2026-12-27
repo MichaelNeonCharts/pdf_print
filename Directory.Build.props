@@ -5,8 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <Version>0.2.0</Version>
-    <Company>PDF Print</Company>
-    <Product>PDF Print</Product>
+    <Company>Michael Reeves</Company>
+    <Product>PDF View/Print</Product>
     <Copyright>Copyright (c) 2026 Michael Reeves</Copyright>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
 using PdfPrint.Core.Cli;
@@ -33,6 +34,8 @@ internal sealed class SingleInstance : IDisposable
         {
             using var client = new NamedPipeClientStream(".", Id, PipeDirection.Out, PipeOptions.CurrentUserOnly);
             client.Connect(TimeSpan.FromSeconds(10));
+            // Windows only lets the program the user just started come to the front; pass that on.
+            AllowSetForegroundWindow(AnyProcess);
             using var writer = new StreamWriter(client);
             writer.Write(JsonSerializer.Serialize(options));
             writer.Flush();
@@ -48,6 +51,12 @@ internal sealed class SingleInstance : IDisposable
             return false;
         }
     }
+
+    private const int AnyProcess = -1;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(int processId);
 
     public void StartServer(Action<CommandLineOptions> onRequest)
     {

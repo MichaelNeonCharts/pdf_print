@@ -182,7 +182,7 @@ public class PrintWindowTests(UiThread ui)
         var main = await Open();
         Press(main.HelpButton);
         string page = System.IO.File.ReadAllText(Assert.Single(UiThread.Opened));
-        Assert.Contains("PDF Print", page);
+        Assert.Contains("PDF View/Print", page);
         Assert.DoesNotContain("src=\"http", page); // nothing to fetch, so it works offline
         main.Close();
     });
@@ -222,7 +222,10 @@ public class PrintWindowTests(UiThread ui)
         await UiThread.Settle();
         await viewer.Navigation;
         await UiThread.Until(() => viewer.Navigation.IsCompleted && viewer.Canvas.IsUpToDate, "the page is drawn");
-        UiThread.Picture(viewer, "8-help-columns");
+        Assert.True(viewer.HandleKey(System.Windows.Input.Key.PageDown, ctrl: false, typing: false)); // past the title, to column 1
+        await viewer.Navigation;
+        await UiThread.Until(() => viewer.Navigation.IsCompleted && viewer.Canvas.IsUpToDate, "the column is drawn");
+        UiThread.Picture(viewer, "8-help-columns", margin: 0);
         viewer.Close();
     });
 

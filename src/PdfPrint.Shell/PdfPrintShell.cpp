@@ -1,7 +1,7 @@
-// PDF Print: Windows 11 File Explorer context menu handler (IExplorerCommand).
+// PDF View/Print: Windows 11 File Explorer context menu handler (IExplorerCommand).
 //
 // Registered through the sparse package manifest (Package/AppxManifest.xml) so it shows on the
-// top-level Windows 11 menu for .pdf files. Shows a "PDF Print" flyout whose items launch
+// top-level Windows 11 menu for .pdf files. Shows a "PDF View/Print" flyout whose items launch
 // PdfPrint.exe (next to this DLL) with every selected file in one process.
 //
 // Build: build.ps1 (MSVC, WRL from the Windows SDK; no other dependencies).
@@ -111,11 +111,12 @@ namespace
     public:
         SubCommandEnum()
         {
+            Add(L"View", L"--view", ECF_DEFAULT);
             Add(L"Single-sided A4", L"--mode single", ECF_DEFAULT);
             Add(L"Double-sided A4", L"--mode duplex", ECF_DEFAULT);
             Add(L"Booklet (A3)", L"--mode booklet", ECF_DEFAULT);
             Add(L"Booklet (A4)", L"--mode booklet-a4", ECF_DEFAULT);
-            Add(L"Open PDF Print…", L"", ECF_SEPARATORBEFORE);
+            Add(L"Open PDF View/Print…", L"", ECF_SEPARATORBEFORE);
         }
 
         IFACEMETHODIMP Next(ULONG count, IExplorerCommand** out, ULONG* fetched) override
@@ -153,13 +154,13 @@ namespace
     };
 }
 
-// ---- Root "PDF Print" flyout --------------------------------------------------------------
+// ---- Root "PDF View/Print" flyout --------------------------------------------------------------
 
 class __declspec(uuid("434B4221-8757-4595-9FE3-0840FB4212AC")) RootCommand
     : public RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerCommand>
 {
 public:
-    IFACEMETHODIMP GetTitle(IShellItemArray*, LPWSTR* name) override { return SHStrDupW(L"PDF Print", name); }
+    IFACEMETHODIMP GetTitle(IShellItemArray*, LPWSTR* name) override { return SHStrDupW(L"PDF View/Print", name); }
 
     IFACEMETHODIMP GetIcon(IShellItemArray*, LPWSTR* icon) override
     {

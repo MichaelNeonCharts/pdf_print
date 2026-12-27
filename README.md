@@ -1,4 +1,4 @@
-# PDF Print
+# PDF View/Print
 
 A small Windows desktop application for viewing PDFs and printing them in one of four fixed layouts, tuned for the **OKI C811dn** (and similar A3 duplex colour lasers).
 
@@ -11,10 +11,12 @@ A small Windows desktop application for viewing PDFs and printing them in one of
 
 ## Ways to launch
 
-1. **File Explorer right-click** on a `.pdf` → *PDF Print* → choose mode (prints immediately) or *Open PDF Print…* (opens the window).
+1. **File Explorer right-click** on a `.pdf` → *PDF View/Print* → *View* (opens it in the viewer), a layout (prints immediately) or *Open PDF View/Print…* (opens the window).
 2. **Window**: pick a file with *Browse…* or **drag and drop** one or more PDFs onto it.
 3. **Edge** (later phase): see [docs/roadmap.md](docs/roadmap.md).
 4. **Command line**: `PdfPrint.exe --mode booklet "C:\path\file.pdf"` (`booklet-a4` for the A4 booklet).
+
+For everyday use there's a one-page guide: [docs/instructions.md](docs/instructions.md). It's installed with the app, under **Help** and in the Start menu.
 
 ## Viewing
 
@@ -34,7 +36,7 @@ Select a PDF in the window and press **View**, or double-click it. It opens in i
 
 ## Install with the setup file
 
-`PdfPrintSetup-<version>.exe` installs for the current user. It needs no admin rights and no developer tools, and Windows Settings can uninstall it. It also replaces a copy installed by the script below.
+`PdfViewPrint-Setup-<version>.exe` installs for the current user. It needs no admin rights and no developer tools, and Windows Settings can uninstall it. It also replaces a copy installed by the script below.
 
 - **Right-click menu:** it's under *Show more options*. The setup file isn't signed, and it never adds a certificate to the PC, so it can't use the main Windows 11 menu.
 - **Windows warning:** because it isn't signed, Windows may say *Windows protected your PC*. Choose *More info*, then *Run anyway*. PCs with Smart App Control switched on may refuse it altogether.
@@ -49,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1     # build, instal
 powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1   # remove everything
 ```
 
-This installs to `%LOCALAPPDATA%\Programs\PdfPrint`, adds a Start menu shortcut, and registers a signed sparse package, so **PDF Print** appears on the main Windows 11 right-click menu. The first install creates a self-signed certificate and asks once for admin (UAC) to trust it. Building the menu handler needs the MSVC C++ build tools and the Windows SDK. Without them, or with `-Classic`, the classic menu under *Show more options* is used instead.
+This installs to `%LOCALAPPDATA%\Programs\PdfPrint`, adds a Start menu shortcut (*PDF View and Print*), and registers a signed sparse package, so **PDF View/Print** appears on the main Windows 11 right-click menu. The first install creates a self-signed certificate and asks once for admin (UAC) to trust it. Building the menu handler needs the MSVC C++ build tools and the Windows SDK. Without them, or with `-Classic`, the classic menu under *Show more options* is used instead.
 
 In the window, the layout buttons only *select*; nothing prints until you press **Print**, which shows a summary of what will happen. Right-click menu items print straight away, unless the job is a big one.
 
@@ -90,6 +92,7 @@ Logs: `%LOCALAPPDATA%\PdfPrint\logs`.
 - [docs/requirements.md](docs/requirements.md): what the app must do
 - [docs/architecture.md](docs/architecture.md): tech stack, project layout, key design decisions
 - [docs/booklet-imposition.md](docs/booklet-imposition.md): page-ordering maths for booklet mode
+- [docs/instructions.md](docs/instructions.md): the guide for users. After changing it, run `python scripts/make-instructions.py`, which makes the HTML page that ships with the app
 - [docs/shell-integration.md](docs/shell-integration.md): Explorer context menu, Edge, drag and drop
 - [docs/printer-oki-c811.md](docs/printer-oki-c811.md): printer capabilities and duplex gotchas
 - [docs/roadmap.md](docs/roadmap.md): phased delivery plan

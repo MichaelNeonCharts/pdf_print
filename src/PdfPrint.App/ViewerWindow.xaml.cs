@@ -37,7 +37,7 @@ public partial class ViewerWindow : Window
         InitializeComponent();
         _path = path;
         _print = print;
-        Title = $"{Path.GetFileName(path)} – PDF Print";
+        Title = $"{Path.GetFileName(path)} – {App.AppName}";
 
         Pages.ViewChanged += (_, _) => OnViewChanged();
         Pages.SizeChanged += (_, _) => OnPagesResized();
@@ -72,14 +72,14 @@ public partial class ViewerWindow : Window
         catch (PdfLoadException ex)
         {
             if (!_closed)
-                MessageBox.Show(this, ex.Message, "PDF Print", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, App.AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
 
         if (_closed || pdf.PageCount == 0)
         {
             if (!_closed)
-                MessageBox.Show(this, $"'{Path.GetFileName(_path)}' has no pages.", "PDF Print", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, $"'{Path.GetFileName(_path)}' has no pages.", App.AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
             pdf.Dispose();
             return false;
         }

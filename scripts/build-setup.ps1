@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds artifacts\PdfPrintSetup-<version>.exe, a setup file for people without developer tools.
+    Builds artifacts\PdfViewPrint-Setup-<version>.exe, a setup file for people without developer tools.
     Needs the .NET SDK and Inno Setup 6 (https://jrsoftware.org/isdl.php). The result isn't signed.
 .OUTPUTS
     Path of the setup file.
@@ -34,4 +34,4 @@ foreach ($file in 'PdfPrint.exe', 'pdfium.dll', 'Instructions.html', 'LICENSE.tx
 & $iscc /Qp "/DAppVersion=$version" "/DSourceDir=$source" "/O$artifacts" (Join-Path $repo 'installer\PdfPrint.iss') | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
 
-Join-Path $artifacts "PdfPrintSetup-$version.exe"
+Join-Path $artifacts "PdfViewPrint-Setup-$version.exe"

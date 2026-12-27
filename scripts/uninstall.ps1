@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Removes PDF Print for the current user: package, right-click menu, Start menu shortcut and
+    Removes PDF View/Print for the current user: package, right-click menu, Start menu shortcut and
     program files. Settings (%APPDATA%\PdfPrint) and logs (%LOCALAPPDATA%\PdfPrint) are kept
     unless -RemoveData. The signing certificate is kept unless -RemoveCertificate (needs admin).
 #>
@@ -21,8 +21,9 @@ if (Test-Path $exe) {
     Start-Process -FilePath $exe -ArgumentList '--unregister', '--quiet' -Wait
 }
 
-Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\PDF Print.lnk')
-Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\PDF Print instructions.lnk')
+foreach ($name in 'PDF View and Print', 'PDF View and Print instructions', 'PDF Print', 'PDF Print instructions') {
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$name.lnk")
+}
 
 if (Test-Path $InstallDir) {
     Remove-Item -Recurse -Force $InstallDir -ErrorAction SilentlyContinue
@@ -45,4 +46,4 @@ if ($RemoveCertificate) {
     }
 }
 
-Write-Host 'PDF Print removed.'
+Write-Host 'PDF View/Print removed.'

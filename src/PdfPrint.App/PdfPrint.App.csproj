@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>PdfPrint</AssemblyName>
     <RootNamespace>PdfPrint.App</RootNamespace>
+    <AssemblyTitle>PDF View/Print</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>PdfPrint.ico</ApplicationIcon>
   </PropertyGroup>

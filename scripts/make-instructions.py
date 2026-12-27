@@ -50,7 +50,7 @@ page = f"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF Print: instructions</title>
+<title>PDF View/Print: instructions</title>
 <style>{STYLE}</style>
 </head>
 <body>

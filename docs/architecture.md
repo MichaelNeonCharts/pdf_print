@@ -135,3 +135,5 @@ PdfDocument ─► PageCanvas        draws the visible part of each page (Render
 | D13 | 2026-12-27 | The limit for the second confirmation (4 sheets) is a constant, not a setting |
 | D14 | 2026-12-27 | MIT licence. Notices for PDFium and .NET are copied from the packages into `THIRD-PARTY-NOTICES.txt` and shipped with the app |
 | D15 | 2026-12-27 | Setup file made with Inno Setup 6 (free, permissive licence, already on the GitHub runner). Not signed, so it uses the classic right-click menu instead of asking people to trust our certificate |
+| D16 | 2026-12-27 | Renamed to "PDF View/Print" for users only. Internal names stay `PdfPrint`, so an upgrade replaces the old program, menu and package instead of adding a second one |
+| D17 | 2026-12-27 | Instructions ship as one HTML file with the pictures inside: it opens on any Windows PC, without internet or a PDF reader |

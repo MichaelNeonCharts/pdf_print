@@ -156,7 +156,7 @@ public partial class MainWindow : Window
         PrinterNote.Text = note;
         PrinterNote.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
 
-        Title = _files.Count == 1 ? $"PDF Print – {_files[0].Name}" : "PDF Print";
+        Title = _files.Count == 1 ? $"{App.AppName} – {_files[0].Name}" : App.AppName;
     }
 
     private (Button Button, TextBlock Info, PrintMode Mode, string Idle)[] Layouts() =>
@@ -325,7 +325,7 @@ public partial class MainWindow : Window
     }
 
     private void Warn(string message) =>
-        MessageBox.Show(this, message, "PDF Print", MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBox.Show(this, message, App.AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
 
     // ---- Help -----------------------------------------------------------
 

@@ -4,7 +4,7 @@ Guidance for Claude Code (and other contributors) working in this repository.
 
 ## Project in one paragraph
 
-PDF Print is a Windows desktop app (C# / .NET 10 / WPF) that shows PDFs and prints them in one of four modes: single-sided A4, double-sided A4, an A4 booklet imposed onto A3 sheets, or an A5 booklet imposed onto A4 sheets. The target printer is an OKI C811dn (installed locally as `OKI C811(PCL)`), but nothing may be hard-wired to that model: capabilities are read from the driver. It is launched from the Explorer right-click menu, from its own window (file picker, drag and drop), from the command line and, later, from Edge.
+PDF View/Print is a Windows desktop app (C# / .NET 10 / WPF) that shows PDFs and prints them in one of four modes: single-sided A4, double-sided A4, an A4 booklet imposed onto A3 sheets, or an A5 booklet imposed onto A4 sheets. The target printer is an OKI C811dn (installed locally as `OKI C811(PCL)`), but nothing may be hard-wired to that model: capabilities are read from the driver. It is launched from the Explorer right-click menu, from its own window (file picker, drag and drop), from the command line and, later, from Edge.
 
 ## Read first
 
@@ -31,6 +31,7 @@ The installed copy in `%LOCALAPPDATA%\Programs\PdfPrint` must be closed before r
 - **Pure functions for imposition**: page-order calculation takes a page count and returns sheet/side/slot assignments. No I/O, so it's easy to test.
 - **Print blocks**: never add a way to print a print-blocked PDF without its owner password, and never save or log that password.
 - **Licensing**: only permissive dependencies (MIT, BSD, Apache-2.0). Do **not** add AGPL/GPL libraries (e.g. iText, MuPDF, Ghostscript) or commercial-licensed ones. The app is MIT-licensed. When a shipped package is added or updated, copy its notices into `THIRD-PARTY-NOTICES.txt` from the package itself.
+- **Names**: people see "PDF View/Print", or "PDF View and Print" in file and shortcut names, which can't have a slash. Everything internal stays `PdfPrint` (program, install folder, settings, registry keys, package, repository), so that new versions replace old ones.
 - **No admin rights**: shell registration writes only to `HKCU`. Never require elevation.
 - **Never print to a real printer during automated tests.** Tests print to `Microsoft Print to PDF` with `PrintRequest.OutputFile` set, then check pages by grey level. Real-printer checks are manual (see the test plan in requirements and `samples/`).
 - **App tests use made-up printers** (`UiThread.Reset`). Anything new that prints, asks a printer or saves settings goes through the `App` hooks it replaces.

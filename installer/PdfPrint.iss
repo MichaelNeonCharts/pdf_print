@@ -1,4 +1,4 @@
-; PDF Print setup, built with Inno Setup 6 (https://jrsoftware.org/isinfo.php) by scripts\build-setup.ps1.
+; PDF View/Print setup, built with Inno Setup 6 (https://jrsoftware.org/isinfo.php) by scripts\build-setup.ps1.
 ;
 ; Installs for the current user, without admin rights, into the same folder as scripts\install.ps1.
 ; It is not signed, and it never creates, trusts or ships a certificate. That is why it uses the
@@ -10,9 +10,9 @@
 
 [Setup]
 AppId={{8D5B1F0A-3C7E-4E52-9B0D-6A4C2F7E91D3}
-AppName=PDF Print
+AppName=PDF View/Print
 AppVersion={#AppVersion}
-AppVerName=PDF Print {#AppVersion}
+AppVerName=PDF View/Print {#AppVersion}
 AppCopyright=Copyright (c) 2026 Michael Reeves
 AppPublisher=Michael Reeves
 VersionInfoVersion={#AppVersion}
@@ -23,7 +23,7 @@ DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-OutputBaseFilename=PdfPrintSetup-{#AppVersion}
+OutputBaseFilename=PdfViewPrint-Setup-{#AppVersion}
 SetupIconFile=..\src\PdfPrint.App\PdfPrint.ico
 UninstallDisplayIcon={app}\PdfPrint.exe
 WizardStyle=modern
@@ -40,17 +40,20 @@ Type: files; Name: "{app}\*.dll"
 Type: files; Name: "{app}\*.json"
 Type: files; Name: "{app}\*.pdb"
 Type: files; Name: "{app}\*.old"
+; Shortcuts from before the name changed.
+Type: files; Name: "{userprograms}\PDF Print.lnk"
+Type: files; Name: "{userprograms}\PDF Print instructions.lnk"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\PDF Print"; Filename: "{app}\PdfPrint.exe"; Comment: "View PDFs, and print them single-sided, double-sided or as a booklet"
-Name: "{userprograms}\PDF Print instructions"; Filename: "{app}\Instructions.html"
+Name: "{userprograms}\PDF View and Print"; Filename: "{app}\PdfPrint.exe"; Comment: "View PDFs, and print them single-sided, double-sided or as a booklet"
+Name: "{userprograms}\PDF View and Print instructions"; Filename: "{app}\Instructions.html"
 
 [Run]
 Filename: "{app}\PdfPrint.exe"; Parameters: "--register --quiet"; StatusMsg: "Adding the right-click menu..."; Flags: runhidden
-Filename: "{app}\PdfPrint.exe"; Description: "Open PDF Print"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\PdfPrint.exe"; Description: "Open PDF View/Print"; Flags: postinstall nowait skipifsilent
 Filename: "{app}\Instructions.html"; Description: "Read the instructions"; Flags: postinstall nowait skipifsilent shellexec unchecked
 
 [UninstallRun]
@@ -61,12 +64,12 @@ Type: files; Name: "{app}\*.old"
 Type: dirifempty; Name: "{app}"
 
 [Messages]
-WelcomeLabel2=This will install [name/ver] for you on this computer. It doesn't need admin rights.%n%nTo print or view a PDF from File Explorer afterwards, right-click it, then choose Show more options, PDF Print.
-FinishedLabel=[name] is installed. Open it from the Start menu, or right-click a PDF, then choose Show more options, PDF Print.
+WelcomeLabel2=This will install [name/ver] for you on this computer. It doesn't need admin rights.%n%nTo print or view a PDF from File Explorer afterwards, right-click it, then choose Show more options, PDF View/Print.
+FinishedLabel=[name] is installed. Open it from the Start menu, or right-click a PDF, then choose Show more options, PDF View/Print.
 
 [Code]
 { A copy installed by scripts\install.ps1 has a package for the Windows 11 menu and its handler DLL.
-  Both go, or "PDF Print" would show twice. The certificate that script made is left alone, because
+  Both go, or "PDF View/Print" would show twice. The certificate that script made is left alone, because
   removing it needs admin rights: scripts\uninstall.ps1 -RemoveCertificate does that. }
 procedure RemoveScriptInstall;
 var

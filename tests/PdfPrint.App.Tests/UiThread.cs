@@ -88,12 +88,12 @@ public sealed class UiThread : IDisposable
     }
 
     /// <summary>Saves a picture of a window's contents if PDFPRINT_SCREENSHOTS is set.</summary>
-    internal static void Picture(Window window, string name)
+    internal static void Picture(Window window, string name, int margin = 16)
     {
         if (Environment.GetEnvironmentVariable("PDFPRINT_SCREENSHOTS") is not { Length: > 0 } dir)
             return;
         var root = (FrameworkElement)window.Content;
-        var target = new RenderTargetBitmap((int)root.ActualWidth + 32, (int)root.ActualHeight + 32, 96, 96, PixelFormats.Pbgra32);
+        var target = new RenderTargetBitmap((int)root.ActualWidth + 2 * margin, (int)root.ActualHeight + 2 * margin, 96, 96, PixelFormats.Pbgra32);
         target.Render(root);
         Directory.CreateDirectory(dir);
         var encoder = new PngBitmapEncoder();

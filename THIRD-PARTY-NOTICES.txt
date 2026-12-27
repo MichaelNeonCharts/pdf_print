@@ -1,6 +1,6 @@
-PDF Print: third-party notices
+PDF View/Print: third-party notices
 
-PDF Print itself is under the MIT License (see LICENSE). The installed app also
+PDF View/Print itself is under the MIT License (see LICENSE). The installed app also
 contains the parts below, each under its own license. The texts are copied from
 the packages and releases named, unchanged apart from line endings.
 

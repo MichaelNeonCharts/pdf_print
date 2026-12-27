@@ -34,13 +34,18 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # The last version from before the setup file, to test upgrading from it.
+      - uses: actions/checkout@v4
+        with:
+          ref: 745b509cb78cfbca1610f3773ff6ffa1aa9d2291
+          path: artifacts/old-version
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
       # Inno Setup 6 comes with the runner image.
       - run: scripts\build-setup.ps1
       - name: Install, start, upgrade and remove it
-        run: scripts\test-setup.ps1 (Get-Item artifacts\PdfPrintSetup-*.exe).FullName
+        run: scripts\test-setup.ps1 (Get-Item artifacts\PdfViewPrint-Setup-*.exe).FullName artifacts\old-version
       - name: Setup log
         if: failure()
         run: Get-ChildItem artifacts\setup-logs | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 60
@@ -50,8 +55,8 @@ jobs:
         id: upload
         continue-on-error: true
         with:
-          name: PdfPrintSetup
-          path: artifacts/PdfPrintSetup-*.exe
+          name: PdfViewPrint-Setup
+          path: artifacts/PdfViewPrint-Setup-*.exe
           retention-days: 7
           compression-level: 0
       - if: steps.upload.outcome == 'failure'

@@ -12,6 +12,13 @@ namespace PdfPrint.App;
 
 public partial class App : Application
 {
+    /// <summary>
+    /// What people see. File and shortcut names can't have a slash, so there it's "PDF View and Print".
+    /// Everything internal (program, folder, settings, registry keys, package) is still called PdfPrint,
+    /// so that new versions replace old ones.
+    /// </summary>
+    internal const string AppName = "PDF View/Print";
+
     private SingleInstance? _instance;
     private MainWindow? _main;
     private ProgressWindow? _progress;
@@ -34,8 +41,8 @@ public partial class App : Application
     /// <summary>Asks a yes-or-no question. "No" is the default, so pressing Enter twice can't print a big job.</summary>
     internal static Func<Window?, string, bool> Confirm { get; set; } = (owner, question) =>
         (owner is null
-            ? MessageBox.Show(question, "PDF Print", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
-            : MessageBox.Show(owner, question, "PDF Print", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No))
+            ? MessageBox.Show(question, AppName, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+            : MessageBox.Show(owner, question, AppName, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No))
         == MessageBoxResult.Yes;
 
     internal static new App Current => (App)Application.Current;
@@ -46,7 +53,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             Log.Error("Unhandled UI exception", args.Exception);
-            MessageBox.Show(args.Exception.Message, "PDF Print", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(args.Exception.Message, AppName, MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
 
@@ -59,7 +66,7 @@ public partial class App : Application
         }
         catch (ArgumentException ex)
         {
-            MessageBox.Show($"{ex.Message}\n\n{CommandLineOptions.Usage}", "PDF Print", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show($"{ex.Message}\n\n{CommandLineOptions.Usage}", AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
             Shutdown(2);
             return;
         }
@@ -67,7 +74,7 @@ public partial class App : Application
         switch (options.Action)
         {
             case CliAction.Help:
-                MessageBox.Show(CommandLineOptions.Usage, "PDF Print");
+                MessageBox.Show(CommandLineOptions.Usage, AppName);
                 Shutdown();
                 return;
             case CliAction.Register:
@@ -112,7 +119,7 @@ public partial class App : Application
             string? printer = o.Printer ?? PrinterDiscovery.ChoosePrinter(Settings.LastPrinter);
             if (printer is null)
             {
-                MessageBox.Show("No printers are installed.", "PDF Print", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("No printers are installed.", AppName, MessageBoxButton.OK, MessageBoxImage.Error);
                 ExitIfIdle();
                 return;
             }
@@ -132,6 +139,13 @@ public partial class App : Application
                 _main.Activate();
             else
                 ShowProgress();
+            return;
+        }
+
+        if (o.Action == CliAction.View)
+        {
+            foreach (string file in o.Files)
+                ShowViewer(file);
             return;
         }
 
@@ -213,21 +227,21 @@ public partial class App : Application
                 ShellRegistration.Register(exe, o.ClassicMenu);
                 if (!o.Quiet)
                     MessageBox.Show(
-                        "Added 'PDF Print' to the right-click menu for PDF files.\n\n" +
+                        "Added 'PDF View/Print' to the right-click menu for PDF files.\n\n" +
                         "On Windows 11 it's under 'Show more options' (or Shift+F10).",
-                        "PDF Print", MessageBoxButton.OK, MessageBoxImage.Information);
+                        AppName, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             else
             {
                 ShellRegistration.Unregister();
                 if (!o.Quiet)
-                    MessageBox.Show("Removed PDF Print from the right-click menu.", "PDF Print");
+                    MessageBox.Show("Removed PDF View/Print from the right-click menu.", AppName);
             }
         }
         catch (Exception ex)
         {
             Log.Error("Registration failed", ex);
-            MessageBox.Show($"Couldn't update the right-click menu: {ex.Message}", "PDF Print", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Couldn't update the right-click menu: {ex.Message}", AppName, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }
