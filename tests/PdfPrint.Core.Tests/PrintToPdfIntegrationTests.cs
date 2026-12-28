@@ -11,6 +11,7 @@ namespace PdfPrint.Core.Tests;
 /// If the driver isn't installed (e.g. some CI images) the tests return early.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection("Prints")] // one job at a time, as in the app: two at once can leave the first file unfinished
 public class PrintToPdfIntegrationTests
 {
     private const string Driver = "Microsoft Print to PDF";
@@ -208,11 +209,12 @@ public class PrintToPdfIntegrationTests
     /// Printing returns once the job is with the spooler, which can still be writing the file. A PDF ends
     /// with %%EOF, so wait for that before opening it.
     /// </summary>
-    private static PdfDocument OpenPrinted(string output)
+    internal static PdfDocument OpenPrinted(string output)
     {
         var limit = DateTime.UtcNow.AddSeconds(20);
         while (!IsComplete(output) && DateTime.UtcNow < limit)
             Thread.Sleep(50);
+        Assert.True(IsComplete(output), $"Windows didn't finish the file: {new FileInfo(output).Length} bytes after 20 seconds");
         return PdfDocument.Open(output);
     }
 

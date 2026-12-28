@@ -6,7 +6,8 @@ using PdfPrint.Core.Settings;
 
 namespace PdfPrint.Core.Tests;
 
-/// <summary>Reads the PDFs in samples/ through PDFium.</summary>
+/// <summary>Reads the PDFs in samples/ through PDFium, and prints one of them.</summary>
+[Collection("Prints")]
 public class SamplePdfTests
 {
     private const string Blocked = "print-blocked-owner-password-is-owner-test.pdf";
@@ -143,7 +144,7 @@ public class SamplePdfTests
 
         var result = PdfPrinter.Print(request with { OwnerPassword = new PdfPassword("owner-test") }, new AppSettings());
         Assert.Equal(5, result.Sheets);
-        using var printed = PdfDocument.Open(request.OutputFile);
+        using var printed = PrintToPdfIntegrationTests.OpenPrinted(request.OutputFile);
         Assert.Equal(5, printed.PageCount);
     }
 }
