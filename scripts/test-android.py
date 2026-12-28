@@ -192,6 +192,11 @@ def install():
     print(' ', adb('install', '-r', APK).splitlines()[-1])
     asks = re.search(r'requested permissions:(.*?)(?:install permissions|User 0)', shell(f'dumpsys package {PACKAGE}'), re.S)
     expect('asks for no permissions', not asks or 'android.permission' not in asks.group(1), asks and asks.group(1))
+    # The storage can come a little later than the home screen.
+    for _ in range(30):
+        if 'ready' in shell('touch /sdcard/Download/.test && echo ready', check=False):
+            break
+        time.sleep(2)
     for name in sorted(os.listdir(SAMPLES)):
         adb('push', os.path.join(SAMPLES, name), '/sdcard/Download/' + name)
     shell("echo 'not a pdf at all' > /sdcard/Download/damaged.pdf")
@@ -211,23 +216,16 @@ def picker():
     tap('Open a PDF')
     name = 'reading-columns-3-pages.pdf'
     if API < 28:
-        # The chooser hides the phone's own storage until asked, and opens with its drawer out.
-        find('More options')
-        time.sleep(2)
-        shell('input tap 1000 1500')
-        time.sleep(1)
+        # The chooser of old versions hides the emulator's own files, so this only checks that it opens
+        # and that going back without a choice does no harm.
+        expect('opens the file chooser', find('Show roots') is not None)
         for _ in range(3):
-            tap('More options')
-            if find('Show internal storage', wait=3):
+            key('BACK')
+            if find('Open a PDF', wait=2):
                 break
-        tap('Show internal storage')
-        tap('Show roots')
-        tap(shell('getprop ro.product.model'))
-        time.sleep(2)  # the drawer closes first
-        tap('Download')
-        if find(name, wait=4) is None and find('Alarms', wait=0):
-            tap('Download')
-    elif find(name, wait=6) is None:
+        expect('comes back without a choice', find('Open a PDF') is not None)
+        return
+    if find(name, wait=6) is None:
         tap('Show roots')
         tap('Downloads' if find('Downloads', wait=3) else 'Download')
     if find(name, wait=3) is None:
