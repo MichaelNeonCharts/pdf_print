@@ -234,11 +234,14 @@ def picker():
                 break
         expect('comes back without a choice', find('Open a PDF') is not None)
         return
-    if find(name, wait=6) is None:
-        tap('Show roots')
-        tap('Downloads' if find('Downloads', wait=3) else 'Download')
-    if find(name, wait=3) is None:
+    # In "Recent", perhaps further down, or else in Downloads.
+    if find(name, wait=10) is None:
         shell('input swipe 540 1900 540 700 400')
+        if find(name, wait=4) is None:
+            tap('Show roots')
+            tap('Downloads', wait=15)
+            if find(name, wait=10) is None:
+                shell('input swipe 540 1900 540 700 400')
     picture('picker')
     tap(name)
     s = state(wait=25)
@@ -372,6 +375,11 @@ def turn(label):
     return c - a > d - b  # sideways?
 
 
+def upright_again():
+    """Reading the screen (uiautomator) locks the whole emulator to the way it's turned, which no real phone does."""
+    shell('settings put system user_rotation 0')
+
+
 def turning():
     """The turn button, with Android's auto-rotate off, as it is for the whole of this test."""
     open_file('reading-columns-3-pages.pdf')
@@ -403,6 +411,7 @@ def turning():
     key('VOLUME_UP', 2)
     expect('and both go back', state() == t, (t, state()))
 
+    upright_again()
     open_file('reading-vertical-japanese-3-pages.pdf')
     expect('another PDF starts upright', find('Turn sideways', wait=5) is not None)
     tap('vertical')
@@ -417,6 +426,7 @@ def turning():
 
 def narrow():
     """A phone 320 dp wide, the narrowest there is."""
+    upright_again()
     shell('wm density 540')
     time.sleep(3)
     try:
