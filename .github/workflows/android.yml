@@ -1,0 +1,63 @@
+name: Android
+
+# Separate from ci.yml, and only when something that the Android app is built from has changed.
+on:
+  push:
+    branches: [main, android-viewer] # TEMPORARY: android-viewer
+    paths: &paths
+      - .github/workflows/android.yml
+      - src/PdfPrint.Android/**
+      - src/PdfPrint.Core/Pdf/**
+      - src/PdfPrint.Core/Reading/**
+      - tests/PdfPrint.Android.Tests/**
+      - scripts/test-android.*
+      - samples/**
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test what doesn't need Android
+        run: dotnet test tests/PdfPrint.Android.Tests -c Release
+      - run: dotnet workload install android
+      # Signed with a throwaway key made on this machine, so only for testing.
+      - run: dotnet build src/PdfPrint.Android -c Release
+      - run: ls -l src/PdfPrint.Android/bin/Release/net10.0-android/*.apk
+      - name: Try it on simulated phones
+        run: bash scripts/test-android.sh src/PdfPrint.Android/bin/Release/net10.0-android/*-Signed.apk artifacts/android
+      - name: TEMPORARY pictures
+        if: always()
+        run: |
+          python3 -m pip install -q pillow
+          python3 - <<'P'
+          import glob,io,base64
+          from PIL import Image
+          for f in sorted(glob.glob('artifacts/android/*.png')):
+              i=Image.open(f).convert('RGB'); i.thumbnail((700,900)); b=io.BytesIO(); i.save(b,'JPEG',quality=60)
+              print('PIC '+f.split('/')[-1]+' '+base64.b64encode(b.getvalue()).decode())
+          P
+      - uses: actions/upload-artifact@v4
+        if: always()
+        id: upload
+        continue-on-error: true
+        with:
+          name: PdfView-Android-test
+          path: src/PdfPrint.Android/bin/Release/net10.0-android/*-Signed.apk
+          retention-days: 7
+          compression-level: 0
+      - if: always() && steps.upload.outcome == 'failure'
+        run: echo "::warning::The app was built and tested, but GitHub couldn't store it for download."

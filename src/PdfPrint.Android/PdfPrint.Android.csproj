@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- PDF View for Android. Not in PdfPrint.slnx, so that building the Windows app doesn't need the Android workload. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>PdfPrint.Droid</RootNamespace>
+    <AssemblyName>PdfPrint.Droid</AssemblyName>
+    <!-- Internal name, like the Windows app's. It can't change once a signed copy has been shared. -->
+    <ApplicationId>pdfprint.viewer</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <Version>0.1.0</Version>
+    <Product>PDF View</Product>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- Finding columns and vertical text, and reading PDFs, is the same code as in the Windows app. -->
+  <ItemGroup>
+    <Compile Include="..\PdfPrint.Core\Reading\**\*.cs" LinkBase="Shared\Reading" />
+    <Compile Include="..\PdfPrint.Core\Pdf\**\*.cs" LinkBase="Shared\Pdf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Same PDFium version as PdfPrint.Core, so that both apps draw and read pages alike. -->
+    <PackageReference Include="bblanchon.PDFium.Android" Version="160.0.8193" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AndroidAsset Include="..\..\LICENSE" LogicalName="LICENSE.txt" />
+  </ItemGroup>
+
+</Project>

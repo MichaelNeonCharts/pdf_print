@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The open booklet from the Windows icon, inside the safe area of an adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="58" android:viewportHeight="58">
+<group android:translateX="13" android:translateY="11.5">
+  <path android:fillColor="#D6E2F3" android:pathData="M5,9 L15.5,10.5 L15.5,26 L5,24.5 z" />
+  <path android:fillColor="#FFFFFF" android:pathData="M16.5,10.5 L27,9 L27,24.5 L16.5,26 z" />
+  <path android:strokeColor="#2B5797" android:strokeWidth="1.1" android:pathData="M7.5,13.2 L13.5,14 M18.5,14 L24.5,13.2 M7.5,16.7 L13.5,17.5 M18.5,17.5 L24.5,16.7 M7.5,20.2 L13.5,21 M18.5,21 L24.5,20.2" />
+</group>
+</vector>

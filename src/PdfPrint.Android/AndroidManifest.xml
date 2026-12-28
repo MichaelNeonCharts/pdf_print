@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No permissions: Android hands over only the PDF that the user picks. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application
+      android:label="@string/app_name"
+      android:icon="@mipmap/ic_launcher"
+      android:theme="@style/AppTheme"
+      android:allowBackup="false"
+      android:supportsRtl="false" />
+</manifest>
