@@ -15,6 +15,10 @@
     <Product>PDF View</Product>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Phones and tablets, old 32-bit ones too, then Chromebooks and emulators. -->
+    <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+    <!-- The PDFium package lists its files in two ways, and the build says that it ignores the second. -->
+    <NoWarn>$(NoWarn);XA4301</NoWarn>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
