@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true" android:background="@color/bar">
+
+  <FrameLayout android:id="@+id/pages" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <LinearLayout android:id="@+id/opening" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="center" android:orientation="vertical" android:gravity="center">
+      <ProgressBar android:layout_width="48dp" android:layout_height="48dp" />
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+          android:text="@string/opening" android:textColor="@color/text_quiet" />
+    </LinearLayout>
+    <TextView android:id="@+id/note" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal" android:layout_margin="12dp" android:padding="10dp"
+        android:background="@drawable/note_background" android:textColor="#FFFFFF" android:textSize="13sp" android:visibility="gone" />
+  </FrameLayout>
+
+  <LinearLayout android:id="@+id/bar" android:layout_width="match_parent" android:layout_height="@dimen/bar_upright" android:orientation="horizontal"
+      android:paddingLeft="4dp" android:paddingRight="4dp">
+    <!-- With very large text the first two can be swiped, so that the others are never pushed off the screen. -->
+    <HorizontalScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:scrollbars="none" android:fillViewport="true">
+      <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal">
+        <ToggleButton android:id="@+id/columns" style="@style/BarButton" android:textOn="@string/columns" android:textOff="@string/columns" android:enabled="false" />
+        <ToggleButton android:id="@+id/vertical" style="@style/BarButton" android:textOn="@string/vertical" android:textOff="@string/vertical" android:enabled="false" />
+      </LinearLayout>
+    </HorizontalScrollView>
+    <Button android:id="@+id/page" style="@style/BarButton" android:enabled="false" />
+    <ImageButton android:id="@+id/turn" style="@style/BarButton" android:src="@drawable/ic_turn" android:contentDescription="@string/turn_sideways" />
+    <ImageButton android:id="@+id/more" style="@style/BarButton" android:src="@drawable/ic_more" android:contentDescription="@string/more" android:enabled="false" />
+  </LinearLayout>
+</LinearLayout>

@@ -32,6 +32,7 @@ pdf_print/
 │  │  ├─ Printing/              # PdfPrinter (entry point), SheetPrintDocument, PrintSettingsFactory
 │  │  ├─ Settings/              # AppSettings (JSON)
 │  │  └─ Logging/               # Log (file)
+│  ├─ PdfPrint.Android/          # view-only app for Android, see below
 │  └─ PdfPrint.App/             # WPF exe "PdfPrint.exe"
 │     ├─ App.xaml(.cs)          # startup: parse CLI → register / forward / window / direct print
 │     ├─ MainWindow             # file list, drag and drop, mode buttons, options, job list
@@ -99,6 +100,23 @@ PdfDocument ─► PageCanvas        draws the visible part of each page (Render
 - Only what's in or near the window is rendered, so a large zoom needs no more memory than the window.
 - **Print blocks**: `PdfDocument.CanPrint` is PDFium's permission bit. Opening with the owner password (`PdfPassword`) grants every permission. `PdfPrinter` checks `CanPrint` for each job, so the window can't skip it. `PdfPassword` hides its value from `ToString` and JSON, each job gets its own copy, and the copy is cleared when the job ends.
 
+## Android viewer
+
+`src/PdfPrint.Android` is a small .NET for Android app (no MAUI, no AndroidX). It compiles the same source files as the Windows app from `Core/Reading` and `Core/Pdf`, with the same PDFium version, so both apps find the same columns and lines.
+
+```
+MainActivity ─► file chooser ─► ViewerActivity ◄─ a PDF tapped in another app
+                                    ├─ Reader     position, zoom, modes and steps, in dp; nothing from Android in it
+                                    └─ PageView   draws the pages and turns touches into moves
+```
+
+- `Reader` does what `ViewerWindow` and `PageCanvas` do on Windows. It has its own tests in `tests/PdfPrint.Android.Tests`, which run on any computer.
+- When the screen changes shape, `Reader` picks the last step that starts at or before the place being read, so nothing is skipped, and remembers that place, so turning back gives the same step.
+- The PDF is copied to the app's cache, read into memory, and the copy is deleted.
+- Neither Android project is in `PdfPrint.slnx`, so building the Windows app doesn't need the Android workload.
+- `scripts/test-android.py` uses the installed app on an emulator like a person would: file chooser, taps, volume buttons, pinch, rotation. The *Android* workflow runs it on the oldest supported Android (7.0, API 24) and a current one.
+- The build signs with a throwaway key. A key for sharing the app is the owner's to make and must never be committed.
+
 ## Key components
 
 - **`PrintSettingsFactory`**: the only place that maps mode to paper, orientation and duplex. Duplex: `Vertical` = long edge (A4 duplex), `Horizontal` = short edge (both booklets).
@@ -137,3 +155,4 @@ PdfDocument ─► PageCanvas        draws the visible part of each page (Render
 | D15 | 2026-12-27 | Setup file made with Inno Setup 6 (free, permissive licence, already on the GitHub runner). Not signed, so it uses the classic right-click menu instead of asking people to trust our certificate |
 | D16 | 2026-12-27 | Renamed to "PDF View/Print" for users only. Internal names stay `PdfPrint`, so an upgrade replaces the old program, menu and package instead of adding a second one |
 | D17 | 2026-12-27 | Instructions ship as one HTML file with the pictures inside: it opens on any Windows PC, without internet or a PDF reader |
+| D18 | 2026-12-28 | The Android viewer is a second C# app in this repo that compiles the shared source files, instead of a Kotlin rewrite of the column and vertical text code. The shared files are linked, not moved to a library, so the Windows projects stay as they were |

@@ -1,0 +1,71 @@
+name: Android
+
+# Separate from ci.yml, and only when something that the Android app is built from has changed.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/workflows/android.yml
+      - src/PdfPrint.Android/**
+      - src/PdfPrint.Core/Pdf/**
+      - src/PdfPrint.Core/Reading/**
+      - tests/PdfPrint.Android.Tests/**
+      - scripts/test-android.*
+      - samples/**
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test what doesn't need Android
+        run: dotnet test tests/PdfPrint.Android.Tests -c Release
+      - run: dotnet workload install android
+      # Signed with a throwaway key made on this machine, so only for testing.
+      - run: dotnet build src/PdfPrint.Android -c Release
+      - run: |
+          mkdir artifacts
+          cp src/PdfPrint.Android/bin/Release/net10.0-android/*-Signed.apk artifacts/PdfView-Android-test.apk
+          ls -l artifacts && sha256sum artifacts/*.apk
+      # Not zipped, so that a phone can install it straight from the run's page (needs a GitHub sign-in).
+      - uses: actions/upload-artifact@v7
+        with:
+          path: artifacts/PdfView-Android-test.apk
+          archive: false
+          retention-days: 30
+
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 36] # the oldest Android that the app supports, and a current one
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          name: PdfView-Android-test.apk
+          path: artifacts
+      - name: Try it on a simulated phone
+        run: bash scripts/test-android.sh ${{ matrix.api }} artifacts/PdfView-Android-test.apk artifacts/pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Pictures-android-${{ matrix.api }}
+          path: artifacts/pictures
+          retention-days: 7

@@ -11,6 +11,7 @@ namespace PdfPrint.Core.Tests;
 /// If the driver isn't installed (e.g. some CI images) the tests return early.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection("Prints")] // one job at a time, as in the app: two at once can leave the first file unfinished
 public class PrintToPdfIntegrationTests
 {
     private const string Driver = "Microsoft Print to PDF";
@@ -39,7 +40,7 @@ public class PrintToPdfIntegrationTests
         using var dir = new TempDir();
         var output = PrintTo(dir, TestPdf.WriteA4(dir.Path, 5), PrintMode.BookletA3, method);
 
-        using var result = PdfDocument.Open(output);
+        using var result = OpenPrinted(output);
         Assert.Equal(4, result.PageCount); // 2 sheets × 2 sides
 
         var (w, h) = result.PageSize(0);
@@ -64,7 +65,7 @@ public class PrintToPdfIntegrationTests
         using var dir = new TempDir();
         var output = PrintTo(dir, TestPdf.WriteA4(dir.Path, 3), PrintMode.DuplexA4, method);
 
-        using var result = PdfDocument.Open(output);
+        using var result = OpenPrinted(output);
         Assert.Equal(3, result.PageCount);
         var (w, h) = result.PageSize(0);
         Assert.Equal(595.28, w, 2.0);
@@ -84,7 +85,7 @@ public class PrintToPdfIntegrationTests
             (TestPdf.A4W, TestPdf.A4H, TestPdf.GreyFor(3)));
         var output = PrintTo(dir, src, PrintMode.SingleA4, RenderMethod.Vector, pages: "2-3");
 
-        using var result = PdfDocument.Open(output);
+        using var result = OpenPrinted(output);
         Assert.Equal(2, result.PageCount);
         var (w, h) = result.PageSize(0);
         Assert.True(h > w, "output stays A4 portrait");
@@ -186,7 +187,7 @@ public class PrintToPdfIntegrationTests
     /// <summary>A five-page booklet: 2 landscape sheets, 4 sides. See docs/booklet-imposition.md.</summary>
     private static void AssertBooklet(string output, double width, double height)
     {
-        using var result = PdfDocument.Open(output);
+        using var result = OpenPrinted(output);
         Assert.Equal(4, result.PageCount);
         int?[][] expected = [[null, 1], [2, null], [null, 3], [4, 5]];
         for (int side = 0; side < 4; side++)
@@ -201,6 +202,35 @@ public class PrintToPdfIntegrationTests
                 foreach (double x in new[] { 0.06, 0.25, 0.44 })
                     AssertPage(expected[side][half], Sample(img, half * 0.5 + x, 0.5), $"side {side + 1}, half {half + 1}, at {x}");
             }
+        }
+    }
+
+    /// <summary>
+    /// Printing returns once the job is with the spooler, which can still be writing the file. A PDF ends
+    /// with %%EOF, so wait for that before opening it.
+    /// </summary>
+    internal static PdfDocument OpenPrinted(string output)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(20);
+        while (!IsComplete(output) && DateTime.UtcNow < limit)
+            Thread.Sleep(50);
+        Assert.True(IsComplete(output), $"Windows didn't finish the file: {new FileInfo(output).Length} bytes after 20 seconds");
+        return PdfDocument.Open(output);
+    }
+
+    private static bool IsComplete(string path)
+    {
+        try
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            var end = new byte[Math.Min(file.Length, 64)];
+            file.Seek(-end.Length, SeekOrigin.End);
+            file.ReadExactly(end);
+            return System.Text.Encoding.ASCII.GetString(end).Contains("%%EOF");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false; // not there yet, or still open for writing
         }
     }
 

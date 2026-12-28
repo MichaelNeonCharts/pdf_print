@@ -62,6 +62,14 @@ Exit criteria: all six manual tests in [requirements.md](requirements.md) pass o
 - [x] Grey out layouts the selected printer can't do
 - [ ] Check the A4 booklet and the printer check on the OKI (**manual test print needed**)
 
+## Phase 2d: Android viewer (v0.1)
+
+- [x] Open, swipe, pinch, go to page
+- [x] Column reading and vertical Japanese (beta), by tap or volume button
+- [x] Tested on emulators (Android 7.0 and a current version)
+- [ ] Try it on a real phone
+- [ ] Decide how to share it, and make a signing key for that
+
 ## Phase 3: Edge
 
 - [ ] Evaluate an Edge extension with a native-messaging host (see [shell-integration.md](shell-integration.md) option C)

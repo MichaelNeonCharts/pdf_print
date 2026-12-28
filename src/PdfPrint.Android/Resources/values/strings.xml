@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">PDF View</string>
+  <string name="open_pdf">Open a PDF</string>
+  <string name="open_hint">You can also tap a PDF in your files and choose PDF View.</string>
+  <string name="about">About and licences</string>
+  <string name="columns">Columns</string>
+  <string name="vertical">Vertical</string>
+  <string name="turn_sideways">Turn sideways</string>
+  <string name="turn_upright">Turn upright</string>
+  <string name="more">More</string>
+  <string name="fit_width">Fit width</string>
+  <string name="columns_number">Number of columns</string>
+  <string name="columns_auto">Find them for me</string>
+  <string name="columns_1">1 column</string>
+  <string name="columns_2">2 columns</string>
+  <string name="columns_3">3 columns</string>
+  <string name="volume_buttons">Volume buttons turn pages</string>
+  <string name="go_to_page">Go to page</string>
+  <string name="go">Go</string>
+  <string name="cancel">Cancel</string>
+  <string name="ok">OK</string>
+  <string name="opening">Opening…</string>
+  <string name="cant_open">Can\'t open this PDF</string>
+  <string name="needs_password">This PDF needs a password to open, and PDF View can\'t ask for one.</string>
+  <string name="cant_read">The file couldn\'t be read. Try opening it again from where it\'s kept.</string>
+  <string name="not_a_pdf">The file is damaged or isn\'t a PDF.</string>
+  <string name="too_big">The file is too big for this device\'s memory.</string>
+  <string name="no_picker">This device has no app for choosing files.</string>
+  <string name="no_columns">No columns found on this page, so it\'s shown at full width.</string>
+  <string name="no_vertical">This page doesn\'t look like vertical text, so it\'s shown at full width.</string>
+  <string name="page_failed">A page couldn\'t be read.</string>
+</resources>
