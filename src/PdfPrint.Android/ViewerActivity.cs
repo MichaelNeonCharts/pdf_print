@@ -1,5 +1,6 @@
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
 using Android.Text;
 using Android.Util;
@@ -18,14 +19,14 @@ namespace PdfPrint.Droid;
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault], DataScheme = "content", DataMimeType = "application/pdf")]
 public sealed class ViewerActivity : Activity
 {
-    private const string Tag = "PdfView", PageKey = "page", ModeKey = "mode", ColumnsKey = "columns";
+    private const string Tag = "PdfView", PageKey = "page", ModeKey = "mode", ColumnsKey = "columns", TurnKey = "turn";
     private const string VolumeKey = "volumeButtons";
 
     private Reader _reader = null!;
     private PageView _view = null!;
     private ToggleButton _columns = null!, _vertical = null!;
     private Button _page = null!;
-    private ImageButton _more = null!;
+    private ImageButton _turn = null!, _more = null!;
     private TextView _note = null!;
     private PdfDocument? _pdf;
     private PageAnalyser? _analyser;
@@ -41,6 +42,7 @@ public sealed class ViewerActivity : Activity
         _columns = FindViewById<ToggleButton>(Resource.Id.columns)!;
         _vertical = FindViewById<ToggleButton>(Resource.Id.vertical)!;
         _page = FindViewById<Button>(Resource.Id.page)!;
+        _turn = FindViewById<ImageButton>(Resource.Id.turn)!;
         _more = FindViewById<ImageButton>(Resource.Id.more)!;
         _note = FindViewById<TextView>(Resource.Id.note)!;
         _volumeButtons = Settings.GetBoolean(VolumeKey, true);
@@ -59,7 +61,11 @@ public sealed class ViewerActivity : Activity
         _columns.Click += (_, _) => _reader.SetMode(_columns.Checked ? ReadingMode.Columns : ReadingMode.Off);
         _vertical.Click += (_, _) => _reader.SetMode(_vertical.Checked ? ReadingMode.Vertical : ReadingMode.Off);
         _page.Click += (_, _) => AskForPage();
+        _turn.Click += (_, _) => RequestedOrientation = IsSideways(Resources!.Configuration!) ? ScreenOrientation.Portrait : ScreenOrientation.SensorLandscape;
         _more.Click += (_, _) => ShowMenu();
+        if (savedInstanceState?.ContainsKey(TurnKey) == true)
+            RequestedOrientation = (ScreenOrientation)savedInstanceState.GetInt(TurnKey);
+        FitBar(Resources!.Configuration!);
 
         Load(Intent?.Data, savedInstanceState);
     }
@@ -148,6 +154,7 @@ public sealed class ViewerActivity : Activity
     protected override void OnSaveInstanceState(Bundle outState)
     {
         base.OnSaveInstanceState(outState);
+        outState.PutInt(TurnKey, (int)RequestedOrientation);
         if (_pdf is null)
             return;
         outState.PutInt(PageKey, _reader.CurrentPage);
@@ -201,6 +208,31 @@ public sealed class ViewerActivity : Activity
             _note.SetText(_reader.Mode == ReadingMode.Vertical ? Resource.String.no_vertical : Resource.String.no_columns);
             _note.Visibility = note;
         }
+    }
+
+    // ---- Turning ----------------------------------------------------------
+
+    // Until the button is used, the app turns with the phone if Android's auto-rotate is on. From then on
+    // the button decides, for as long as this PDF is open, so that auto-rotate can stay off.
+
+    private static bool IsSideways(Configuration screen) => screen.Orientation == Android.Content.Res.Orientation.Landscape;
+
+    public override void OnConfigurationChanged(Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        FitBar(newConfig);
+    }
+
+    /// <summary>A slimmer bar sideways, where there's little height to spare.</summary>
+    private void FitBar(Configuration screen)
+    {
+        var bar = FindViewById(Resource.Id.bar)!;
+        var size = bar.LayoutParameters!;
+        size.Height = Resources!.GetDimensionPixelSize(IsSideways(screen) ? Resource.Dimension.bar_sideways : Resource.Dimension.bar_upright);
+        bar.LayoutParameters = size;
+        _turn.ContentDescription = GetString(IsSideways(screen) ? Resource.String.turn_upright : Resource.String.turn_sideways);
+        // Beside another app, Android decides the shape.
+        _turn.Visibility = IsInMultiWindowMode ? ViewStates.Gone : ViewStates.Visible;
     }
 
     // ---- Buttons ----------------------------------------------------------

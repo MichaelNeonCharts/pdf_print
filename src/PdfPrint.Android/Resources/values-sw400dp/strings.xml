@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Narrower phones have no room for this beside the other buttons. -->
+  <string name="vertical">Vertical (beta)</string>
+</resources>

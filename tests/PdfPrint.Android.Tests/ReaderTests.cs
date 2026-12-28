@@ -97,21 +97,87 @@ public class ReaderTests
         Assert.Equal(second, Place(r));
     }
 
+    /// <summary>What's on the screen of the page being read, in points.</summary>
+    private static PageBox Seen(Reader r)
+    {
+        var box = r.BoxOf(r.CurrentPage);
+        return new PageBox((r.OffsetX - box.X) / r.Scale, (r.OffsetY - box.Y) / r.Scale, r.Width / r.Scale, r.Height / r.Scale);
+    }
+
+    [Theory]
+    [InlineData(ReadingMode.Columns, 1.0)]
+    [InlineData(ReadingMode.Vertical, 1.0)]
+    [InlineData(ReadingMode.Vertical, 2.5)] // zoomed in, so that each line takes several steps
+    public void Turning_the_phone_keeps_the_place_at_every_step(ReadingMode mode, double zoom)
+    {
+        foreach (var (w, h) in new[] { (412.0, 800.0), (800.0, 330.0) })
+        {
+            var r = Open(width: w, height: h);
+            r.SetMode(mode);
+            if (zoom != 1)
+            {
+                double before = r.Scale;
+                r.ZoomTo(before * zoom, 0, 0);
+                r.EndZoom(before);
+                r.GoToPage(0);
+            }
+            int steps = 0;
+            for (var last = (-1, -1, 0.0, 0.0); last != Place(r) && r.CurrentPage < 2; r.Move(+1), steps++)
+            {
+                last = Place(r);
+                var seen = Seen(r);
+                double x = mode == ReadingMode.Vertical ? seen.Right : seen.X;
+                r.Resize(h, w);
+                Assert.Equal(last.Item1, r.CurrentPage);
+                Assert.NotNull(r.Step);
+                var now = Seen(r);
+                // Where reading had got to is still on the screen, and never above or before it.
+                Assert.InRange(seen.Y, now.Y - 0.6, now.Bottom);
+                // (At the left edge of the page the screen can't go as far as the line, so it says nothing.)
+                if (mode == ReadingMode.Columns || seen.X > 0.01)
+                    Assert.InRange(Math.Min(x, 542), now.X - 0.6, now.Right + 0.6); // 542: the first upright line
+                r.Resize(w, h);
+                Assert.Equal(last, Place(r));
+            }
+            Assert.True(steps >= 2);
+        }
+    }
+
     [Fact]
-    public void Turning_the_phone_keeps_the_place()
+    public void Reading_on_after_turning_the_phone_moves_on_from_there()
     {
         var r = Open();
         r.SetMode(ReadingMode.Columns);
-        r.GoToPage(2);
         r.Move(+1);
-        r.Move(+1); // the second column
-        double x = r.OffsetX / r.Scale;
-        r.Resize(800, 360);
-        Assert.Equal(2, r.CurrentPage);
-        Assert.Equal(800 / 252.0, r.Scale, 6);
-        Assert.InRange(r.OffsetX / r.Scale, x - 60, x + 60);
+        r.Resize(800, 330);
+        var turned = Seen(r);
+        r.Move(+1);
+        r.Move(+1);
+        var further = Seen(r);
+        Assert.True(further.Y > turned.Y || further.X > turned.X);
         r.Resize(412, 800);
-        Assert.Equal((2, 2), (r.CurrentPage, r.Step!.Value.Index));
+        Assert.InRange(further.Y, Seen(r).Y - 0.6, Seen(r).Bottom);
+    }
+
+    [Fact]
+    public void Turning_the_phone_after_scrolling_by_hand_skips_nothing()
+    {
+        var r = Open();
+        r.SetMode(ReadingMode.Columns);
+        r.ScrollTo(r.OffsetX, r.OffsetY + 260);
+        var seen = Seen(r);
+        r.Resize(800, 330);
+        Assert.Equal(0, r.CurrentPage);
+        Assert.InRange(seen.Y, Seen(r).Y - 0.6, Seen(r).Bottom);
+    }
+
+    [Fact]
+    public void Wide_text_grows_when_the_phone_is_turned()
+    {
+        var r = Open();
+        double before = r.Scale;
+        r.Resize(800, 330);
+        Assert.Equal(before * 800 / 412, r.Scale, 6);
     }
 
     [Fact]

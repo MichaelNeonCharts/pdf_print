@@ -61,6 +61,7 @@ A separate, view-only app, agreed on 2026-12-28.
 | A4 | Vertical Japanese (beta) | As V7. Pinch for larger text. |
 | A5 | Print-blocked PDFs | Open for reading. |
 | A6 | Volume buttons | While a PDF is open, volume down goes on and volume up goes back: by column or vertical step when that's on, otherwise by screen or page. Can be switched off, and the choice is remembered. |
+| A7 | Turn button | Turns the page sideways, for wide text, and keeps it there even with Android's auto-rotate off. Another press turns it back. The place on the page is kept, and the bar is slimmer sideways. It never turns by itself for wide pages. Until the button is used, the app follows auto-rotate. |
 
 Left out on purpose: printing, search, notes and PDFs that need a password to open. The app asks for no Android permissions.
 
@@ -112,7 +113,7 @@ PdfPrint.exe --register | --unregister           add/remove Explorer integration
 - Any way round a print block without the owner password.
 - N-up other than the booklet mode, posters, saddle-stitch creep compensation (may revisit).
 - macOS, Linux and iOS.
-- Android features beyond A1-A6.
+- Android features beyond A1-A7.
 
 ## Manual test plan (real printer)
 

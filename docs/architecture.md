@@ -111,6 +111,7 @@ MainActivity ─► file chooser ─► ViewerActivity ◄─ a PDF tapped in an
 ```
 
 - `Reader` does what `ViewerWindow` and `PageCanvas` do on Windows. It has its own tests in `tests/PdfPrint.Android.Tests`, which run on any computer.
+- When the screen changes shape, `Reader` picks the last step that starts at or before the place being read, so nothing is skipped, and remembers that place, so turning back gives the same step.
 - The PDF is copied to the app's cache, read into memory, and the copy is deleted.
 - Neither Android project is in `PdfPrint.slnx`, so building the Windows app doesn't need the Android workload.
 - `scripts/test-android.py` uses the installed app on an emulator like a person would: file chooser, taps, volume buttons, pinch, rotation. The *Android* workflow runs it on the oldest supported Android (7.0, API 24) and a current one.

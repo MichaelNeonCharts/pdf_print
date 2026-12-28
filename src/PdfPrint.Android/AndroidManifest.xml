@@ -6,5 +6,8 @@
       android:icon="@mipmap/ic_launcher"
       android:theme="@style/AppTheme"
       android:allowBackup="false"
-      android:supportsRtl="false" />
+      android:supportsRtl="false">
+    <!-- Lets the button that turns the page work on tablets too: Android 16 ignores it there otherwise. -->
+    <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
+  </application>
 </manifest>

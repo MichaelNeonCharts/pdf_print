@@ -5,7 +5,9 @@
   <string name="open_hint">You can also tap a PDF in your files and choose PDF View.</string>
   <string name="about">About and licences</string>
   <string name="columns">Columns</string>
-  <string name="vertical">Vertical (beta)</string>
+  <string name="vertical">Vertical</string>
+  <string name="turn_sideways">Turn sideways</string>
+  <string name="turn_upright">Turn upright</string>
   <string name="more">More</string>
   <string name="fit_width">Fit width</string>
   <string name="columns_number">Number of columns</string>

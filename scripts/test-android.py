@@ -324,7 +324,7 @@ def switch_off():
 
 def vertical():
     open_file('reading-vertical-japanese-3-pages.pdf')
-    tap('Vertical (beta)')
+    tap('vertical')
     s = state()
     expect('Vertical starts at the first step', s and s[2] == 1 and s[3] > 1, s)
     time.sleep(1)
@@ -356,6 +356,79 @@ def book():
     shell('settings put system user_rotation 0')
     time.sleep(3)
     expect('and turning it back does too', state(wait=8)[0] == s[0], state())
+
+
+def bounds(name):
+    """Left, top, right and bottom of the element with this id."""
+    for e in screen():
+        if e[3].split('/')[-1] == name:
+            return tuple(map(int, re.findall(r'-?\d+', e[4]['bounds'])))
+
+
+def turn(label):
+    tap(label)
+    time.sleep(2.5)
+    a, b, c, d = size()
+    return c - a > d - b  # sideways?
+
+
+def turning():
+    """The turn button, with Android's auto-rotate off, as it is for the whole of this test."""
+    open_file('reading-columns-3-pages.pdf')
+    upright = bounds('bar')
+    expect('the turn button turns the page sideways', turn('Turn sideways'))
+    picture('turned')
+    sideways = bounds('bar')
+    expect('with a slimmer bar', sideways[3] - sideways[1] < (upright[3] - upright[1]) * 0.8, (upright, sideways))
+    time.sleep(3)
+    expect('it stays sideways with auto-rotate off',
+           shell('settings get system accelerometer_rotation') == '0' and find('Turn upright', wait=0) is not None)
+    expect('and turns it back', not turn('Turn upright'))
+
+    tap('Columns')
+    key('VOLUME_DOWN', 2)
+    s = state()
+    expect('turns in the middle of a column', turn('Turn sideways'))
+    t = state(wait=5)
+    expect('on the same page, at a step', t[0] == s[0] and t[2] > 0, (s, t))
+    picture('turned-columns')
+    expect('and back to the same step', not turn('Turn upright') and state(wait=5) == s, (s, state()))
+    turn('Turn sideways')
+    key('VOLUME_DOWN')
+    u = state()
+    expect('volume down goes on sideways', u[2] == t[2] + 1 or u[0] == t[0] + 1, (t, u))
+    tap_pages(0.8)
+    v = state()
+    expect('and so does a tap', v[2] == u[2] + 1 or v[0] == u[0] + 1, (u, v))
+    key('VOLUME_UP', 2)
+    expect('and both go back', state() == t, (t, state()))
+
+    open_file('reading-vertical-japanese-3-pages.pdf')
+    expect('another PDF starts upright', find('Turn sideways', wait=5) is not None)
+    tap('vertical')
+    key('VOLUME_DOWN', 2)
+    s = state()
+    expect('turns in the middle of vertical text', turn('Turn sideways'))
+    t = state(wait=5)
+    expect('on the same page, at a step', t[0] == s[0] and t[2] > 0, (s, t))
+    picture('turned-vertical')
+    expect('and back to the same step', not turn('Turn upright') and state(wait=5) == s, (s, state()))
+
+
+def narrow():
+    """A phone 320 dp wide, the narrowest there is."""
+    shell('wm density 540')
+    time.sleep(3)
+    try:
+        open_file('booklet-test-8-pages.pdf')
+        picture('narrow')
+        row = [bounds(name) for name in ('columns', 'vertical', 'page', 'turn', 'more')]
+        width = bounds('bar')[2]
+        expect('all five buttons fit a narrow phone side by side',
+               None not in row and all(a[2] <= b[0] for a, b in zip(row, row[1:])) and row[-1][2] <= width, (row, width))
+    finally:
+        shell('wm density reset')
+        time.sleep(3)
 
 
 def zoom():
@@ -414,7 +487,7 @@ def problems():
         tap('OK')
     shell(f'am start -W -n {PACKAGE}/{PACKAGE}.MainActivity')
     tap('About and licences')
-    expect('shows the licences', find('PDF View 0.1.0') is not None)
+    expect('shows the licences', find('PDF View 0.2.0') is not None)
     picture('about')
 
 
@@ -438,6 +511,7 @@ def saved_state():
 print(f'Android API {API}, {shell("wm size")}, {shell("wm density")}')
 for title, test in (('Install', install), ('File chooser', picker), ('Columns', columns), ('Page number and manual columns', jump),
                     ('Volume switch', switch_off), ('Vertical Japanese', vertical), ('Scanned book and rotation', book),
+                    ('Turn button', turning), ('Narrow phone', narrow),
                     ('Pinch and swipe', zoom), ('Print-blocked', blocked), ('Large file', large),
                     ('Files that can\'t open', problems), ('Coming back', saved_state)):
     group(title, test)

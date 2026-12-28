@@ -9,9 +9,9 @@
     <AssemblyName>PdfPrint.Droid</AssemblyName>
     <!-- Internal name, like the Windows app's. It can't change once a signed copy has been shared. -->
     <ApplicationId>pdfprint.viewer</ApplicationId>
-    <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-    <Version>0.1.0</Version>
+    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <Version>0.2.0</Version>
     <Product>PDF View</Product>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

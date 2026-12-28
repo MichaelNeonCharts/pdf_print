@@ -38,6 +38,7 @@ Select a PDF in the window and press **View**, or double-click it. It opens in i
 - **Move and zoom** by swiping and pinching. Tap the page number to jump to a page.
 - **Columns** and **Vertical (beta)**: tap the page to go on, or its top third to go back.
 - **Volume buttons** do the same: down goes on, up goes back. *More* has a switch to turn this off.
+- **Turn** the page sideways for wide text with the button beside the page number, even with auto-rotate off. Press it again to turn back.
 
 It doesn't print, search or open password-protected PDFs, and it asks for no permissions. It's a test version: build it with `dotnet workload install android` and `dotnet build src/PdfPrint.Android -c Release`.
 

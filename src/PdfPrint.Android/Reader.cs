@@ -18,6 +18,7 @@ public sealed class Reader(Func<int, ReadingMode, int, double, double, double, T
     private PageReading? _reading;
     private double _stopWidth;                 // the screen's width when the stop was shown
     private bool _atStop;                      // false after scrolling by hand
+    private (double X, double Y) _place;       // where reading starts at the last step that the user took, in points
     private bool _moving;
 
     public PageFlow Flow { get; private set; } = new([]);
@@ -66,6 +67,7 @@ public sealed class Reader(Func<int, ReadingMode, int, double, double, double, T
         if (width == Width && height == Height)
             return;
         (double oldFit, double oldScale) = (FitScale, Scale);
+        var (page, place) = Flow.Count > 0 ? Corner() : default;
         (Width, Height) = (width, height);
         if (Flow.Count == 0 || width < 1 || height < 1)
             return;
@@ -81,7 +83,7 @@ public sealed class Reader(Func<int, ReadingMode, int, double, double, double, T
         _moving = true;
         try { SetView(Scale, OffsetX, OffsetY); }
         finally { _moving = false; }
-        Queue(() => RefreshStops(show: true));
+        Queue(() => KeepPlace(page, place));
     }
 
     // ---- Moving by hand ---------------------------------------------------
@@ -287,35 +289,53 @@ public sealed class Reader(Func<int, ReadingMode, int, double, double, double, T
             ShowStop(page, reading, last ? reading.Stops.Count - 1 : 0);
     }
 
-    /// <summary>Works out the stops again, after a zoom, a turn of the screen or scrolling by hand, and picks the nearest one.</summary>
-    private async Task RefreshStops(bool show)
+    /// <summary>
+    /// The screen has another shape, so the steps are others too. Picks the last one that starts at or before
+    /// the place that was being read, which is then still on the screen. The place itself is remembered, so
+    /// turning the phone back without reading on gives the same step as before.
+    /// </summary>
+    /// <param name="page">With <paramref name="place"/>, the corner of the screen before it changed. Only used after scrolling by hand.</param>
+    private async Task KeepPlace(int page, (double X, double Y) place)
     {
-        // Compare the corner where reading starts: top right for vertical text, otherwise top left.
-        bool fromRight = Mode == ReadingMode.Vertical;
-        double x, y;
-        int page;
-        if (_atStop && _reading is { } old)
-        {
-            page = _page;
-            x = old.Stops[_stop].X + (fromRight ? _stopWidth / old.Stops[_stop].Scale : 0);
-            y = old.Stops[_stop].Y;
-        }
-        else
-        {
-            page = CurrentPage;
-            var box = BoxOf(page);
-            x = (OffsetX + (fromRight ? Width : 0) - box.X) / Scale;
-            y = (OffsetY - box.Y) / Scale;
-        }
-
+        bool byHand = !_atStop || _reading is null;
+        if (!byHand)
+            (page, place) = (_page, _place);
         if (await Read(page) is not { } reading)
             return;
         double width = Width;
-        int nearest = Enumerable.Range(0, reading.Stops.Count).MinBy(i =>
-        {
-            var s = reading.Stops[i];
-            return Math.Abs(s.X + (fromRight ? width / s.Scale : 0) - x) + Math.Abs(s.Y - y);
-        });
+        var starts = reading.Stops.Select(s => StartOf(s, width)).ToList();
+        if (byHand)
+            place.X = starts[Nearest(starts, place)].X;
+        int step = starts.FindLastIndex(s =>
+            // Columns: further up in the same one. Upright lines: the same line or one to the right of it.
+            s.Y <= place.Y + 0.5 && (Mode == ReadingMode.Vertical ? s.X >= place.X - 0.5 : Math.Abs(s.X - place.X) < 0.5));
+        ShowStop(page, reading, step >= 0 ? step : Nearest(starts, place));
+        _place = place;
+    }
+
+    private static int Nearest(List<(double X, double Y)> starts, (double X, double Y) place) =>
+        Enumerable.Range(0, starts.Count).MinBy(i => Math.Abs(starts[i].X - place.X) + Math.Abs(starts[i].Y - place.Y));
+
+    /// <summary>The page at the corner of the screen where reading starts, and the point of that page there.</summary>
+    private (int Page, (double X, double Y) Place) Corner()
+    {
+        int page = CurrentPage;
+        var box = BoxOf(page);
+        return (page, ((OffsetX + (Mode == ReadingMode.Vertical ? Width : 0) - box.X) / Scale, (OffsetY - box.Y) / Scale));
+    }
+
+    /// <summary>The corner of the screen where reading starts: top right for vertical text, otherwise top left.</summary>
+    private (double X, double Y) StartOf(ReadingStop stop, double width) =>
+        (stop.X + (Mode == ReadingMode.Vertical ? width / stop.Scale : 0), stop.Y);
+
+    /// <summary>Works out the stops again, after a zoom or scrolling by hand, and picks the nearest one.</summary>
+    private async Task RefreshStops(bool show)
+    {
+        var (page, place) = _atStop && _reading is { } old ? (_page, StartOf(old.Stops[_stop], _stopWidth)) : Corner();
+        if (await Read(page) is not { } reading)
+            return;
+        double width = Width;
+        int nearest = Nearest(reading.Stops.Select(s => StartOf(s, width)).ToList(), place);
         if (show)
             ShowStop(page, reading, nearest);
         else
@@ -326,6 +346,7 @@ public sealed class Reader(Func<int, ReadingMode, int, double, double, double, T
     {
         (_page, _reading, _stop, _stopWidth, _atStop) = (page, reading, index, Width, true);
         var stop = reading.Stops[index];
+        _place = StartOf(stop, Width);
         double scale = Math.Clamp(stop.Scale, Math.Min(FitScale / 2, LargestScale), LargestScale);
         var box = Flow.PageAt(page, scale, Width);
         _moving = true;
