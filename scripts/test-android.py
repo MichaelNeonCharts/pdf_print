@@ -126,7 +126,8 @@ def media_id(name):
 
 
 def open_file(name, expect_pages=True):
-    shell(f'am start -W -n {VIEWER} -a android.intent.action.VIEW -t application/pdf '
+    # As the ordinary adb user (2000), because Android ignores a permission to read that root passes on.
+    shell(f'su 2000 am start -W -n {VIEWER} -a android.intent.action.VIEW -t application/pdf '
           f'-d content://media/external/file/{media_id(name)} -f 0x10008001')  # new task, clear task, may read
     if expect_pages:
         s = state(wait=25)
@@ -209,7 +210,15 @@ def picker():
     picture('home')
     tap('Open a PDF')
     name = 'reading-columns-3-pages.pdf'
-    if find(name, wait=6) is None:
+    if API < 28:
+        # The chooser hides the phone's own storage until asked, and opens with its drawer out.
+        shell('input tap 1000 1500')
+        tap('More options')
+        tap('Show internal storage')
+        tap('Show roots')
+        tap(shell('getprop ro.product.model'))
+        tap('Download')
+    elif find(name, wait=6) is None:
         tap('Show roots')
         tap('Downloads' if find('Downloads', wait=3) else 'Download')
     if find(name, wait=3) is None:
