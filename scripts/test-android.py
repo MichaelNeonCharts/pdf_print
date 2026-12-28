@@ -126,8 +126,8 @@ def media_id(name):
 
 
 def open_file(name, expect_pages=True):
-    shell(f'am start -W -n {VIEWER} -a android.intent.action.VIEW -t application/pdf --grant-read-uri-permission '
-          f'-d content://media/external/file/{media_id(name)} --activity-clear-task --activity-new-task')
+    shell(f'am start -W -n {VIEWER} -a android.intent.action.VIEW -t application/pdf '
+          f'-d content://media/external/file/{media_id(name)} -f 0x10008001')  # new task, clear task, may read
     if expect_pages:
         s = state(wait=25)
         if s is None:
@@ -212,6 +212,8 @@ def picker():
     if find(name, wait=6) is None:
         tap('Show roots')
         tap('Downloads' if find('Downloads', wait=3) else 'Download')
+    if find(name, wait=3) is None:
+        shell('input swipe 540 1900 540 700 400')
     picture('picker')
     tap(name)
     s = state(wait=25)
