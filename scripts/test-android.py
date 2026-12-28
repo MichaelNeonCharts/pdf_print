@@ -223,7 +223,10 @@ def picker():
         tap('Show internal storage')
         tap('Show roots')
         tap(shell('getprop ro.product.model'))
+        time.sleep(2)  # the drawer closes first
         tap('Download')
+        if find(name, wait=4) is None and find('Alarms', wait=0):
+            tap('Download')
     elif find(name, wait=6) is None:
         tap('Show roots')
         tap('Downloads' if find('Downloads', wait=3) else 'Download')
