@@ -49,6 +49,21 @@ A deliberately short list, agreed on 2026-12-27.
 
 Left out on purpose: search, copying text, notes, editing, form filling, PDFs that need a password to open, large-text view and read aloud, and becoming the default PDF app.
 
+### Android viewer (PDF View)
+
+A separate, view-only app, agreed on 2026-12-28.
+
+| ID | Feature | Behaviour |
+|----|---------|-----------|
+| A1 | Open | With Android's own file chooser, or by choosing PDF View when a PDF is tapped in another app. |
+| A2 | Move and zoom | Swipe, pinch, or tap the page number to jump to a page. |
+| A3 | Column reading | As V6. A tap goes on; a tap in the top third of the page goes back. |
+| A4 | Vertical Japanese (beta) | As V7. Pinch for larger text. |
+| A5 | Print-blocked PDFs | Open for reading. |
+| A6 | Volume buttons | While a PDF is open, volume down goes on and volume up goes back: by column or vertical step when that's on, otherwise by screen or page. Can be switched off, and the choice is remembered. |
+
+Left out on purpose: printing, search, notes and PDFs that need a password to open. The app asks for no Android permissions.
+
 ### Launch methods
 
 | ID | Method | Phase |
@@ -96,7 +111,8 @@ PdfPrint.exe --register | --unregister           add/remove Explorer integration
 - Viewer features beyond V1-V7.
 - Any way round a print block without the owner password.
 - N-up other than the booklet mode, posters, saddle-stitch creep compensation (may revisit).
-- macOS/Linux.
+- macOS, Linux and iOS.
+- Android features beyond A1-A6.
 
 ## Manual test plan (real printer)
 

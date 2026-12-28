@@ -23,9 +23,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  app:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -37,27 +37,32 @@ jobs:
       # Signed with a throwaway key made on this machine, so only for testing.
       - run: dotnet build src/PdfPrint.Android -c Release
       - run: ls -l src/PdfPrint.Android/bin/Release/net10.0-android/*.apk
-      - name: Try it on simulated phones
-        run: bash scripts/test-android.sh src/PdfPrint.Android/bin/Release/net10.0-android/*-Signed.apk artifacts/android
-      - name: TEMPORARY pictures
-        if: always()
-        run: |
-          python3 -m pip install -q pillow
-          python3 - <<'P'
-          import glob,io,base64
-          from PIL import Image
-          for f in sorted(glob.glob('artifacts/android/*.png')):
-              i=Image.open(f).convert('RGB'); i.thumbnail((700,900)); b=io.BytesIO(); i.save(b,'JPEG',quality=60)
-              print('PIC '+f.split('/')[-1]+' '+base64.b64encode(b.getvalue()).decode())
-          P
       - uses: actions/upload-artifact@v4
-        if: always()
-        id: upload
-        continue-on-error: true
         with:
           name: PdfView-Android-test
           path: src/PdfPrint.Android/bin/Release/net10.0-android/*-Signed.apk
           retention-days: 7
           compression-level: 0
-      - if: always() && steps.upload.outcome == 'failure'
-        run: echo "::warning::The app was built and tested, but GitHub couldn't store it for download."
+
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 36] # the oldest Android that the app supports, and a current one
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PdfView-Android-test
+          path: artifacts
+      - name: Try it on a simulated phone
+        run: bash scripts/test-android.sh ${{ matrix.api }} artifacts/*-Signed.apk artifacts/pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Pictures-android-${{ matrix.api }}
+          path: artifacts/pictures
+          retention-days: 7

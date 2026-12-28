@@ -30,6 +30,17 @@ Select a PDF in the window and press **View**, or double-click it. It opens in i
 
 **Print-blocked PDFs** can be viewed. To print one, select it and press **Enter owner password…**. The password is only kept in memory while the PDF is in the list. Without it the block stays; there is no way round it, and right-click printing always refuses.
 
+## Android viewer
+
+**PDF View** is a view-only companion for Android 7 or later, in [src/PdfPrint.Android](src/PdfPrint.Android). It uses the same column and vertical Japanese reading.
+
+- **Open** a PDF from the app, or tap one in your files and choose *PDF View*.
+- **Move and zoom** by swiping and pinching. Tap the page number to jump to a page.
+- **Columns** and **Vertical (beta)**: tap the page to go on, or its top third to go back.
+- **Volume buttons** do the same: down goes on, up goes back. *More* has a switch to turn this off.
+
+It doesn't print, search or open password-protected PDFs, and it asks for no permissions. It's a test version: build it with `dotnet workload install android` and `dotnet build src/PdfPrint.Android -c Release`.
+
 ## Status
 
 **v0.2**: viewer, all four modes, right-click menu, setup file, window with browse and drag and drop, command line. Still waiting on the first real test prints on the OKI (see [docs/roadmap.md](docs/roadmap.md)).

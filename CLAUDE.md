@@ -23,11 +23,19 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # publish + insta
 powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1   # setup file for other people (needs Inno Setup 6)
 ```
 
+The Android viewer isn't in the solution:
+
+```
+dotnet test tests/PdfPrint.Android.Tests       # its logic, on any computer
+dotnet build src/PdfPrint.Android -c Release   # needs `dotnet workload install android`
+```
+
 The installed copy in `%LOCALAPPDATA%\Programs\PdfPrint` must be closed before reinstalling. The repo has its own `nuget.config` because the machine's global NuGet config has no sources.
 
 ## Conventions
 
 - **Layering**: `PdfPrint.Core` has no UI or WPF references. All imposition, page-order and print-settings logic lives there and is unit tested. `PdfPrint.App` is a thin shell.
+- **Shared with Android**: `Core/Reading` and `Core/Pdf` are also compiled into `PdfPrint.Android`. Keep Windows-only APIs, and references to the rest of Core, out of them.
 - **Pure functions for imposition**: page-order calculation takes a page count and returns sheet/side/slot assignments. No I/O, so it's easy to test.
 - **Print blocks**: never add a way to print a print-blocked PDF without its owner password, and never save or log that password.
 - **Licensing**: only permissive dependencies (MIT, BSD, Apache-2.0). Do **not** add AGPL/GPL libraries (e.g. iText, MuPDF, Ghostscript) or commercial-licensed ones. The app is MIT-licensed. When a shipped package is added or updated, copy its notices into `THIRD-PARTY-NOTICES.txt` from the package itself.
