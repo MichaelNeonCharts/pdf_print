@@ -18,7 +18,7 @@ failures, passed, pictures = [], 0, 0
 def adb(*args, check=True, binary=False):
     r = subprocess.run(['adb', *args], capture_output=True, timeout=90)
     if check and r.returncode:
-        raise RuntimeError(f"adb {' '.join(args)}: {r.stderr.decode()} {r.stdout.decode()[-300:]}")
+        raise RuntimeError(f"adb {' '.join(args)}: code {r.returncode} {r.stderr.decode()} {r.stdout.decode()[-300:]}")
     return r.stdout if binary else r.stdout.decode('utf-8', 'replace').strip()
 
 
@@ -188,7 +188,12 @@ def group(title, test):
 
 def install():
     adb('root', check=False)
-    adb('wait-for-device')
+    # The phone's side of adb restarts for this. Until it has, a command can be cut off without a message.
+    for _ in range(30):
+        adb('wait-for-device')
+        if 'uid=0' in shell('id', check=False):
+            break
+        time.sleep(1)
     print(' ', adb('install', '-r', APK).splitlines()[-1])
     asks = re.search(r'requested permissions:(.*?)(?:install permissions|User 0)', shell(f'dumpsys package {PACKAGE}'), re.S)
     expect('asks for no permissions', not asks or 'android.permission' not in asks.group(1), asks and asks.group(1))
@@ -199,7 +204,11 @@ def install():
         time.sleep(2)
     for name in sorted(os.listdir(SAMPLES)):
         adb('push', os.path.join(SAMPLES, name), '/sdcard/Download/' + name)
-    shell("echo 'not a pdf at all' > /sdcard/Download/damaged.pdf")
+    damaged = os.path.join(OUT, 'damaged.pdf')
+    with open(damaged, 'w') as f:
+        f.write('not a pdf at all')
+    adb('push', damaged, '/sdcard/Download/damaged.pdf')
+    os.remove(damaged)
     for name in [*os.listdir(SAMPLES), 'damaged.pdf']:
         shell(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{name}', check=False)
     shell('settings put system accelerometer_rotation 0; settings put system user_rotation 0')
