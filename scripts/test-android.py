@@ -66,7 +66,8 @@ def find(label, wait=12):
     end = time.time() + wait
     while True:
         for text, desc, _, rid, _, at in screen():
-            if label in (text, desc, rid.split('/')[-1]):
+            # Old Android versions show button texts in capitals.
+            if label in (text, desc, rid.split('/')[-1]) or label.upper() == text:
                 return at
         if time.time() > end:
             return None
@@ -114,9 +115,8 @@ def tap_pages(part):
 
 
 def volume():
-    out = shell('dumpsys audio', check=False)
-    m = re.search(r'- STREAM_MUSIC:.*?(?:Current|streamVolume):?\s*(.*?)\n', out, re.S)
-    return re.sub(r'\s+', ' ', m.group(0)) if m else out[:100]
+    """The volume of every kind of sound: which one the buttons change depends on the Android version."""
+    return re.findall(r'(STREAM_\w+):.*?(Current:[^\n]*)', shell('dumpsys audio', check=False), re.S)
 
 
 def media_id(name):
@@ -212,8 +212,14 @@ def picker():
     name = 'reading-columns-3-pages.pdf'
     if API < 28:
         # The chooser hides the phone's own storage until asked, and opens with its drawer out.
+        find('More options')
+        time.sleep(2)
         shell('input tap 1000 1500')
-        tap('More options')
+        time.sleep(1)
+        for _ in range(3):
+            tap('More options')
+            if find('Show internal storage', wait=3):
+                break
         tap('Show internal storage')
         tap('Show roots')
         tap(shell('getprop ro.product.model'))
@@ -258,7 +264,7 @@ def columns():
     picture('columns-page-2')
     key('VOLUME_UP')
     expect('and back to the last step of the page before', state() == (1, 3, s[3], s[3]), state())
-    expect('the volume stays the same', volume() == before, volume())
+    expect('the volume stays the same', before and volume() == before, volume())
     a, b, c, d = size()
     shell(f'input swipe {(a + c) // 2} {int(d * 0.6)} {(a + c) // 2} {int(d * 0.75)} 300')
     time.sleep(1.5)
@@ -293,9 +299,9 @@ def switch_off():
     tap('More')
     tap('Volume buttons turn pages')
     before, s = volume(), state()
-    key('VOLUME_DOWN' if ': 0' not in before else 'VOLUME_UP', 2)
+    key('VOLUME_DOWN', 2)
     time.sleep(1)
-    expect('switched off, the volume buttons change the volume', volume() != before, before)
+    expect('switched off, the volume buttons change the volume', before and volume() != before, before)
     expect('and leave the page alone', state(wait=8) == s, state())
     open_file('booklet-test-5-pages.pdf')
     key('VOLUME_DOWN')
@@ -365,6 +371,30 @@ def blocked():
     picture('print-blocked')
 
 
+def large():
+    """The scanned book again, made 100 MB larger by a comment that every PDF reader has to load and skip."""
+    with open(os.path.join(SAMPLES, 'reading-book-scan-8-pages.pdf'), 'rb') as f:
+        pdf = f.read()
+    path = os.path.join(OUT, 'large.pdf')
+    with open(path, 'wb') as f:
+        f.write(pdf + b'\n%' + b'x' * 100_000_000 + b'\n' + pdf[pdf.rindex(b'startxref'):])
+    adb('push', path, '/sdcard/Download/large.pdf')
+    os.remove(path)
+    shell('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/large.pdf', check=False)
+    time.sleep(3)
+    began = time.time()
+    s = open_file('large.pdf')
+    expect('opens a 100 MB PDF', s[1] == 8, s)
+    print(f'       in {time.time() - began:.0f} seconds here')
+    tap('Columns')
+    key('VOLUME_DOWN', 5)
+    expect('and reads it', state(wait=8)[2] > 0, state())
+    for line in shell(f'dumpsys meminfo {PACKAGE}', check=False).splitlines():
+        if 'TOTAL' in line:
+            print('       memory: ' + line.strip())
+            break
+
+
 def problems():
     for name, text in (('needs-password-to-open-test.pdf', 'password'), ('damaged.pdf', 'damaged')):
         open_file(name, expect_pages=False)
@@ -398,7 +428,8 @@ def saved_state():
 print(f'Android API {API}, {shell("wm size")}, {shell("wm density")}')
 for title, test in (('Install', install), ('File chooser', picker), ('Columns', columns), ('Page number and manual columns', jump),
                     ('Volume switch', switch_off), ('Vertical Japanese', vertical), ('Scanned book and rotation', book),
-                    ('Pinch and swipe', zoom), ('Print-blocked', blocked), ('Files that can\'t open', problems), ('Coming back', saved_state)):
+                    ('Pinch and swipe', zoom), ('Print-blocked', blocked), ('Large file', large),
+                    ('Files that can\'t open', problems), ('Coming back', saved_state)):
     group(title, test)
 
 crash = shell('logcat -d -b crash', check=False)
